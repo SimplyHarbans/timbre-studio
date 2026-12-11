@@ -47,7 +47,7 @@ def _fit():
     return weights, {label: _unit(values) for label, values in totals.items()}
 
 
-def _decision(message):
+def _decision(message, *, min_margin=MIN_MARGIN):
     """Return (queue, abstained), separating uncertain cases from learned staff requests."""
     if not isinstance(message, str) or len(message) > 512:
         return "staff", True
@@ -57,7 +57,7 @@ def _decision(message):
         ((math.fsum(weight * center.get(g, 0) for g, weight in vector.items()), label)
          for label, center in centroids.items()), reverse=True)
     score, label = scores[0]
-    if score < MIN_SIMILARITY or score - scores[1][0] < MIN_MARGIN:
+    if score < MIN_SIMILARITY or score - scores[1][0] < min_margin:
         return "staff", True
     return label, False
 

@@ -16,13 +16,14 @@ One local data directory holds one shift. By default it is `.timbre-desk`. Keep 
 
 On the restarted desk, select **Save recovered handoff**. The file contains one confirmed booking and the matching invoice row read from the register, if present. Before registration it reports `invoice_status: "proposed"` and has an empty invoice list. After successful registration it reports `invoice_status: "registered"` and includes the stored invoice. Each click checks the committed register state again, including from an older desk tab. If the desk cannot confirm that state, it shows an error and downloads no file.
 
-From the directory containing the downloaded file, use Node 24 and the existing [Angular2- invoice checker](https://github.com/SimplyHarbans/Angular2-/blob/bbfaf6371ae6f5a90f348952c841be46e2863776/reconcile.ts), either from its repository or the earlier portfolio bundle.
+From `timbre-studio`, use the sibling [invoice checker](https://github.com/SimplyHarbans/timbre-invoice-review) (Node 24) and [acceptance checker](https://github.com/SimplyHarbans/timbre-acceptance) (Python 3.11+). Replace the JSON path with the file you saved.
 
 ```sh
-node /path/to/Angular2-/reconcile.ts recovered-booking.json
+node ../timbre-invoice-review/reconcile.ts /path/to/recovered-booking.json
+python3 ../timbre-acceptance/check_recovered.py /path/to/recovered-booking.json
 ```
 
-The checker reports `missing_invoice` before registration and matches one booking and one invoice for NOK 540.00 afterward. The file uses the checker’s `timbre.pilot.v1` schema with `scope: "recovered_confirmation"` and an empty events array. It carries no shift metrics, routing suggestions, or claims about other requests. Use the normal completed shift report for checks that require the full event sequence.
+The invoice checker reports `missing_invoice` before registration and matches one booking and one invoice for NOK 540.00 afterward. The recovered acceptance check leaves agreement blocked while the invoice is proposed and passes once the stored invoice matches the booking. The file uses `timbre.pilot.v1` with `scope: "recovered_confirmation"` and an empty events array. Use `check_pilot.py` only on the complete shift report, which carries the event sequence, metrics and routing suggestions.
 
 ## Run a complete shift
 

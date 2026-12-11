@@ -6,6 +6,7 @@ import unittest
 
 from routing import LABELS, _decision, suggest
 from routing.__main__ import evaluate, recommendations
+from routing.review import CHALLENGE, compare, measure
 
 HERE = Path(__file__).resolve().parent
 
@@ -25,6 +26,45 @@ class RoutingTests(unittest.TestCase):
                         self.assertTrue(key)
                         self.assertNotIn(key, seen)
                         seen.add(key)
+
+    def test_challenge_is_balanced_and_separate(self):
+        normalize = lambda message: " ".join(message.casefold().split())
+        seen = set()
+        for name in ("train.json", "heldout.json"):
+            data = json.loads((HERE / name).read_text(encoding="utf-8"))
+            seen.update(normalize(m) for group in data.values() for rows in group.values() for m in rows)
+        cases = json.loads(CHALLENGE.read_text(encoding="utf-8"))
+        self.assertEqual(len({row["id"] for row in cases}), 24)
+        for language in ("en", "no"):
+            for expected in LABELS:
+                self.assertEqual(sum((r["language"], r["expected"]) == (language, expected)
+                                     for r in cases), 4)
+        for row in cases:
+            text = normalize(row["message"])
+            self.assertTrue(text and row["reason"].strip())
+            self.assertNotIn(text, seen)
+            seen.add(text)
+
+    def test_review_keeps_baseline_and_only_abstains_under_wider_margin(self):
+        cases = json.loads(CHALLENGE.read_text(encoding="utf-8"))
+        result = compare(cases, 5)
+        for row in result["messages"]:
+            routes = row["suggestions"]
+            self.assertEqual(routes["baseline"], suggest(row["message"]))
+            self.assertIn(routes["wider_margin"], (routes["baseline"], "staff"))
+            self.assertEqual(routes["staff_only"], "staff")
+        staff = result["comparison"]["all"]["staff_only"]
+        self.assertEqual((staff["missed_escalations"], staff["unnecessary_handoffs"]), (0, 16))
+
+    def test_cost_distinguishes_the_two_escalation_errors_and_other_misroutes(self):
+        rows = [{"expected": expected, "suggestions": {"test": suggested}}
+                for expected, suggested in (("staff", "booking"), ("policy", "staff"),
+                                            ("booking", "policy"), ("staff", "staff"))]
+        result = measure(rows, "test", 5)
+        self.assertEqual(result["missed_escalations"], 1)
+        self.assertEqual(result["unnecessary_handoffs"], 1)
+        self.assertEqual(result["wrong_self_service_queue"], 1)
+        self.assertEqual(result["escalation_cost"], 6)
 
     def test_advice_in_both_languages(self):
         self.assertEqual(suggest("Is a rehearsal room available tomorrow?"), "booking")

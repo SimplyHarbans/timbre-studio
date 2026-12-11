@@ -41,3 +41,25 @@ The classifier matched **29 of 36** intended queues. Always sending every case t
 The four messages incorrectly suggested for booking concerned a duplicate charge, a schedule change, missing equipment and a cancellation. Three other enquiries went to staff instead of their intended queue, covering a drum booth and two bicycle questions. The evaluation command prints every error by label, language and one-based position within its group.
 
 These hand-authored examples measure behavior on this set only. A pilot would first record suggestions alongside independent desk decisions, review every missed escalation and evaluate any revised model on fresh cases. No customer outcome or time saving has been measured.
+
+## Decide whether to rely on a suggestion
+
+```sh
+python3 -m routing.review --miss-cost 5 --details
+python3 -m routing.review --miss-cost 10
+python3 -m routing.review --json
+```
+
+The review scores three policies on the same [24 authored challenge messages](challenge.json), with four per language and intended queue. Existing reservations, billing problems, and hazards take precedence over generic questions about availability or the venue. The cases include paired messages with similar wording but different intent, alongside informal enquiries. The labels are authored expectations with a reason for each case.
+
+The challenge was kept separate from the 60 development messages and the already-seen 36 historical cases above. Before running it, the comparison was fixed to the existing classifier, the same classifier with twice the required score lead (0.08 instead of 0.04), and staff-only routing. The trained model, existing thresholds, and live recommendations stay as they were. The wider margin is evaluated only in the review. The comparison did not tune on challenge results. The published challenge is now inspectable, so it should not be treated as a fresh holdout for future changes.
+
+| Policy | Exact routes | Staff workload | Missed escalations | Unnecessary handoffs | Cost at 5:1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Existing classifier | 20/24 | 6 | 3 | 1 | 16 |
+| Wider margin | 15/24 | 11 | 3 | 6 | 21 |
+| Staff only | 8/24 | 24 | 0 | 16 | 16 |
+
+Cost units are illustrative. Each missed staff escalation costs the chosen weight and each unnecessary staff handoff costs one. Booking-to-policy and policy-to-booking mistakes are counted separately. At 5:1 the existing classifier and staff-only tie overall. Staff-only leads in English (8 versus 11), while the existing classifier leads in Norwegian (5 versus 8). At 10:1 staff-only scores 16, compared with 31 for the baseline and 36 for the wider margin.
+
+The wider margin sends five additional routine enquiries to staff and catches none of the three misses. Both classifiers send changes to confirmed sessions to booking in **EN-01** and **NO-01**. Both send a sparking socket to policy in **EN-03**. At a desk where a missed escalation outweighs the extra workload shown here, keep staff as the default and use the suggestions as a second opinion. The results describe this synthetic exercise and do not estimate customer outcomes, live error rates, or language-wide performance.

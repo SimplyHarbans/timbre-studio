@@ -6,9 +6,9 @@ A four-piece ensemble needs step-free access. Someone takes the quoted room. The
 
 Timbre is a fictional studio for practising customer-facing engineering. Seven inbox deliveries become six requests. A conflict forces a new approval. The calendar process dies after saving the reservation. The desk recovers the receipt and hands one synthetic invoice to a separate register.
 
-[Operator guide](PILOT.md) · [Earlier portfolio report](https://simplyharbans.github.io/pilot-report.json) · [Earlier portfolio pilot bundle and independent checkers](https://simplyharbans.github.io/Timbre.zip)
+[Operator guide](PILOT.md) · [Queue suggestion review](routing/README.md)
 
-Use the [recovery review branch source](https://github.com/SimplyHarbans/timbre-studio/tree/review/durable-receipt-recovery) for the restart exercise below. The website ZIP contains the earlier pilot. It also provides the independent checkers used with this branch.
+Use the matching source bundle for the local exercises. It includes the two independent checker repositories as sibling directories.
 
 ## Run the entire shift in a browser
 
@@ -50,13 +50,21 @@ For a different outcome run `python3 pilot.py --interactive`. Approve Birch and 
 
 ## Try to break the handoff
 
-The [cross-project runner](verify_shift.py) also needs Node 24 and the sibling directories included with the portfolio download. From the extracted `timbre-studio` directory run
+The [cross-project runner](verify_shift.py) also needs Node 24 and the sibling checker directories. From `timbre-studio` run
 
 ```sh
-python3 verify_shift.py --reconcile ../Angular2-/reconcile.ts --acceptance ../DataStructures_DesignPatterns_Python3/check_pilot.py
+python3 verify_shift.py --reconcile ../timbre-invoice-review/reconcile.ts --acceptance ../timbre-acceptance/check_pilot.py
 ```
 
-It feeds the same fresh report to the [TypeScript invoice checker](https://github.com/SimplyHarbans/Angular2-/blob/bbfaf6371ae6f5a90f348952c841be46e2863776/reconcile.ts), the [Python acceptance checks](https://github.com/SimplyHarbans/DataStructures_DesignPatterns_Python3/blob/b7910d2b8a79232ca296620d5277501da38c623e/check_pilot.py) and the [invoice register](billing/README.md). The runner increases the invoice by one øre, requires three independent rejections, then replays the original without duplicating the charge. These files run as local code. Use only trusted copies.
+It feeds the same fresh report to the [TypeScript invoice checker](https://github.com/SimplyHarbans/timbre-invoice-review/blob/7bd735095a0e2206f6b1205fb4e04f4b155e836a/reconcile.ts), the [Python acceptance checks](https://github.com/SimplyHarbans/timbre-acceptance/blob/623b252c4656fc5c40570261cd8d344b70b096e9/check_pilot.py) and the [invoice register](billing/README.md). The runner increases the invoice by one øre, requires three independent rejections, then replays the original without duplicating the charge. These files run as local code. Use only trusted copies.
+
+## Decide how to route the inbox
+
+```sh
+python3 -m routing.review --miss-cost 5 --details
+```
+
+Compare the existing advisory classifier, a wider similarity margin, and sending everything to staff. The [queue review](routing/README.md) explains the cost assumptions, the 24 new synthetic cases, and why a wider margin still misses some staff requests.
 
 ## Run the tests and explore the local calendar
 
@@ -74,7 +82,7 @@ Open [the local desk](http://127.0.0.1:8765). Choose four players, 10:00 and ste
 | Did we already book the room? | [Booking desk](studio-lab) rechecks availability inside a transaction. The reservation and its receipt commit together. | Four-process contention, lost responses, failed writes and restart recovery |
 | Which policy can we cite? | [Retrieval](policy-lab) checks venue, date, evidence strength and conflicting active clauses. | [18 authored examples](policy-lab/RESULTS.md), including one missed synonym |
 | Can we understand a request without acting on it? | [Interpretation](interpret-lab) scores English and Norwegian responses against a typed contract. | 16 messages and an offline grader with its own tests |
-| Can an inbox suggestion become a booking? | [Bilingual queue classifier](routing/README.md) runs in a separate step after the calendar closes. | 29/36 correct on synthetic held-out data. Four staff cases were misrouted. |
+| Can an inbox suggestion become a booking? | [Bilingual queue classifier](routing/README.md) runs in a separate step after the calendar closes. | Historical 29/36 plus a separate bilingual challenge with escalation costs. |
 | Does a retry create a second bill? | [Invoice register](billing/README.md) validates approval and amount in one transaction. | Reimport, altered invoice and mixed-batch rollback tests |
 
 ## What the checks measure
