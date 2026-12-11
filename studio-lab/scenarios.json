@@ -1,0 +1,14 @@
+[
+  {"name":"Four musicians, stairs permitted","guests":4,"expect":["quoted","Juniper",220]},
+  {"name":"Four musicians, step-free access","guests":4,"access":true,"expect":["quoted","Birch",330]},
+  {"name":"Eight musicians, exact capacity","guests":8,"expect":["quoted","Birch",330]},
+  {"name":"Larger ensemble","guests":9,"expect":["quoted","Cedar",540]},
+  {"name":"Cheapest suitable room taken","guests":6,"slot":"13:00","expect":["quoted","Cedar",540]},
+  {"name":"Sold-out calendar","guests":1,"slot":"16:00","expect":["handoff",null,null]},
+  {"name":"Oversize group","guests":13,"expect":["handoff",null,null]},
+  {"name":"Unknown access need","guests":4,"access":null,"expect":["clarify",null,null]},
+  {"name":"Unlisted time","guests":2,"slot":"10:30","expect":["clarify",null,null]},
+  {"name":"Invalid group size","guests":0,"expect":["clarify",null,null]},
+  {"name":"Do not coerce boolean to int","guests":true,"expect":["clarify",null,null]},
+  {"name":"Unparsed group size","guests":"three","expect":["clarify",null,null]}
+]

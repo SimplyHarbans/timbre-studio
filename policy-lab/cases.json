@@ -1,0 +1,20 @@
+[
+ ["Early schedule","Harbor","2030-06-30","When do doors open?", "H-01"],
+ ["Change day","Harbor","2030-07-01","When do doors open?", "H-02"],
+ ["Other location","Pine","2030-07-01","When do doors open?", "P-01"],
+ ["Venue absent",null,"2030-07-01","When do doors open?", null],
+ ["Expired series","Harbor","2030-05-01","Instrument rental?", null],
+ ["Active series","Harbor","2030-04-30","How much is instrument rental?", "H-03"],
+ ["Future rule","Pine","2030-03-31","Instrument rental?", null],
+ ["Different terms","Pine","2030-08-10","Is instrument rental included?", "P-03"],
+ ["No relevant rule","Harbor","2030-06-30","Is lunch included?", null],
+ ["Shared policy",null,"2030-10-03","Ticket transfer deadline?", "S-01"],
+ ["Scope matters","Pine","2030-08-12","Video recording?", "P-04"],
+ ["Permission required","Harbor","2030-08-12","Video recording?", "H-04"],
+ ["Conflicting policies","Pine","2030-10-03","Evening group limit?", null],
+ ["Conflict ended","Pine","2030-12-01","Evening group limit?", "P-05"],
+ ["Missing synonym","Pine","2030-10-02","Where can I park my bike?", "P-02"],
+ ["Literal control","Pine","2030-10-02","Bicycle storage?", "P-02"],
+ ["Beyond calendar","Pine","2031-01-01","Video recording?", null],
+ ["Underspecified topic","Pine","2030-10-02","Workshop?", null]
+]

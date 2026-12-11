@@ -1,0 +1,13 @@
+[
+ {"id":"H-01","venue":"Harbor","from":"2030-01-01","until":"2030-07-01","section":"Workshop entry","text":"Doors open 15 minutes before the workshop."},
+ {"id":"H-02","venue":"Harbor","from":"2030-07-01","until":"2031-01-01","section":"Workshop entry","text":"Doors open 30 minutes before the workshop."},
+ {"id":"P-01","venue":"Pine","from":"2030-01-01","until":"2031-01-01","section":"Workshop entry","text":"Doors open 10 minutes before the workshop."},
+ {"id":"P-02","venue":"Pine","from":"2030-01-01","until":"2031-01-01","section":"Bicycle storage","text":"Bicycles must stay in the outdoor racks."},
+ {"id":"H-03","venue":"Harbor","from":"2030-03-01","until":"2030-05-01","section":"Instrument rental","text":"Instrument rental costs NOK 50 for the spring series."},
+ {"id":"P-03","venue":"Pine","from":"2030-04-01","until":"2031-01-01","section":"Instrument rental","text":"Instrument rental is included for adult participants."},
+ {"id":"H-04","venue":"Harbor","from":"2030-01-01","until":"2031-01-01","section":"Video recording","text":"Video recording requires written permission from each performer."},
+ {"id":"P-04","venue":"Pine","from":"2030-01-01","until":"2031-01-01","section":"Video recording","text":"Video recording is prohibited during sessions."},
+ {"id":"P-05","venue":"Pine","from":"2030-07-01","until":"2031-01-01","section":"Evening group limit","text":"Evening group limit is 12 participants."},
+ {"id":"P-06","venue":"Pine","from":"2030-09-01","until":"2030-12-01","section":"Evening group limit","text":"Evening group limit is 8 participants."},
+ {"id":"S-01","venue":"*","from":"2030-01-01","until":"2031-01-01","section":"Ticket transfer","text":"Ticket transfer closes 24 hours before the event."}
+]

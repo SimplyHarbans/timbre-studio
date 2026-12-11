@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timbre · Studio desk</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123035;--paper:#f4f2e9;--green:#0c6252;--line:#d3dbd4}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width: min(965px,92%);margin:auto;padding:36px 0}
+header,.heading,.cost{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #abbab5;padding-bottom:19px}
+.brand{font:bold 30px Georgia,serif;letter-spacing:-1.4px;display:flex;align-items:center;gap:12px}
+svg{width:40px;height:38px;stroke:var(--green);stroke-linecap:round;stroke-width:4}
+small,.tag{font:700 11px/1.5 system-ui;letter-spacing:1.3px;color:var(--green);text-transform:uppercase}
+h1,h2,p{margin:0}h1{font:normal clamp(36px,6vw,60px)/1.1 Georgia,serif;letter-spacing:-1.6px;margin:32px 0 12px}
+h2{font:normal 29px/1.2 Georgia,serif;margin:12px 0 14px}
+.hint,footer{font-size:14px;color:#476263}
+.grid{display:grid;grid-template-columns:1fr 1.13fr;gap:16px;margin:26px 0 16px}
+.card{border-radius:18px;padding:clamp(19px,3vw,30px);background:#fffefa;border:1px solid var(--line);min-width:0}
+label{display:block;font-size:14px;font-weight:650;margin:14px 0}
+select,input,button{border:1px solid #b3c0b9;border-radius:9px;padding:12px 14px;font:inherit;min-height:46px;max-width:100%}
+select,input{width:100%;background:#fff;color:var(--ink);margin-top:5px}
+input[type=checkbox]{min-height:20px;width:20px;height:20px;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--green)}
+button{background:var(--green);color:white;font-weight:650;cursor:pointer;width:100%;border:0}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.65;cursor:wait}
+:focus-visible{outline:3px solid #d8894c;outline-offset:3px}
+aside{background:var(--ink)!important;color:white}
+aside .tag{color:#a3e5cc}aside p{color:#d7eae5;overflow-wrap:anywhere}
+aside button{background:#bbecd6;color:var(--ink);margin-top:12px}
+aside .ghost{background:none;color:#e5f2f0;border:1px solid #678381;font-size:14px}
+.cost{border-block:1px solid #44686a;margin:18px 0;padding:12px 0;flex-wrap:wrap}.cost b{font-size:24px}
+#ledger{list-style:none;margin:14px 0 0;padding:0;max-height:225px;overflow:auto}
+li{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:95px 1fr;gap:14px;font-size:14px;overflow-wrap:anywhere}
+footer{padding:18px 0}.num{font-variant-numeric:tabular-nums}
+@media(max-width:680px){main{padding-top:18px}.grid{grid-template-columns:1fr}.brand{font-size:27px}header small{max-width:140px;text-align:right}li{grid-template-columns:1fr;gap:3px}}
+</style>
+<main>
+<header><span class="brand"><svg viewBox="0 0 40 38" aria-hidden="true"><path d="M3 15V23M10 8V30M17 3V35M24 10V28M31 6V32M38 14V24"/></svg>Timbre</span><small>Fictional studio · Local demo</small></header>
+<h1>Find a rehearsal room</h1>
+<p>Thursday 16 May 2030 · 60 minutes · Oslo local time</p>
+<div class="grid">
+<form class="card" id="request">
+<span class="tag">01 &nbsp; / &nbsp; Session</span>
+<label>Start time<select id="time"><option>10:00</option><option>13:00</option><option>16:00</option></select></label>
+<label>People<input type="number" min="1" required id="guests" value="4"></label>
+<label><input type="checkbox" id="access" checked>Step-free access required</label>
+<button>Check availability</button>
+</form>
+<aside class="card" aria-live="polite">
+<span class="tag" id="state">02 &nbsp; / &nbsp; Quote</span>
+<h2 id="title">Choose a time and group size</h2>
+<p id="detail">We check capacity, step-free access and the calendar. You’ll see the lowest eligible price before you decide.</p>
+<div id="price" class="cost" hidden style="display:none"><span id="slot"></span><b id="amount"></b></div>
+<p id="note"></p>
+<button id="confirm" hidden>Confirm reservation</button>
+<button class="ghost" id="compete" hidden>Simulate a competing booking</button>
+</aside>
+</div>
+<section class="card"><div class="heading"><span class="tag">Decision log</span><span class="hint">Latest first</span></div>
+<ol id="ledger" aria-live="polite"><li><strong>Ready</strong><span>Try 16:00 for a fully booked calendar, or 13 people for a handoff.</span></li></ol>
+</section>
+<footer>Deterministic simulation. No real reservations or payments. Quotes expire after two minutes. The standard demo saves reservations on this computer. Refresh this tab to check an interrupted confirmation.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const key='timbre.confirmation.v1';
+let quote=null, command=null, working=false, unsettled=false;
+function renderOffer(r){
+  $('time').value=r.slot;
+  $('guests').value=r.guests;
+  $('access').checked=r.step_free;
+  $('slot').textContent=r.room.name+' · '+r.slot+' · 60 min';
+  $('amount').textContent=r.room.nok+' NOK';
+}
+function buttons(approve=false,compete=false){
+  $('confirm').hidden=!approve;
+  $('compete').hidden=!compete;
+  $('price').style.display=approve?'flex':'none';
+  $('price').hidden=!approve;
+}
+function log(status,detail){
+  const item=document.createElement('li'), name=document.createElement('strong'), desc=document.createElement('span');
+  name.textContent=status;desc.textContent=detail;item.append(name,desc);$('ledger').prepend(item);
+}
+function reset(){
+  if(unsettled)return;
+  try{sessionStorage.removeItem(key)}catch{}
+  quote=command=null;buttons();$('state').textContent='02 / Quote';
+  $('title').textContent='Check the revised request';
+  $('detail').textContent='Request a fresh quote for these details.';$('note').textContent='';
+}
+async function run(path,data){
+  if(working)return;
+  working=true;
+  const controls=document.querySelectorAll('button,select,input');
+  controls.forEach(el=>el.disabled=true);
+  try{
+    if(path==='confirm'){
+      try{
+        sessionStorage.setItem(key,JSON.stringify({quote_id:quote,command_id:command}));
+      }catch{
+        $('note').textContent='Enable tab storage to allow receipt recovery. No request was sent.';
+        return;
+      }
+      unsettled=true;
+      $('compete').hidden=true;
+    }
+    const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(!res.ok)throw Error('request failed');
+    const r=await res.json();
+    if(path==='confirm'||path==='receipt'){
+      unsettled=r.status==='pending';
+      if(!unsettled&&r.status!=='booked')sessionStorage.removeItem(key);
+    }
+    const isQuote=r.status==='quoted';
+    const evidence=isQuote?' Eligible rooms · '+r.suitable.join(', ')+'. Free · '+r.available.join(', ')+'.':'';
+    log(r.status,r.reason+evidence+(r.replay?' Matched the prior command.':''));
+    if(r.status==='simulated'){
+      $('note').textContent=r.reason;$('compete').hidden=true;return;
+    }
+    $('state').textContent='02 / '+r.status;
+    $('note').textContent='';
+    if(isQuote){
+      quote=r.quote_id;command=crypto.randomUUID();buttons(true,true);
+      $('title').textContent=r.room.name;
+      $('detail').textContent='Fits '+r.room.capacity+' people · '+(r.room.step_free?'Step-free':'Stairs required');
+      $('note').textContent='Valid for two minutes. The room remains available to others until confirmation.';
+      renderOffer(r);
+      $('confirm').textContent='Confirm reservation';
+    }else{
+      if(r.status==='pending'){
+        renderOffer(r);buttons(true,false);
+        $('title').textContent='Confirmation unresolved';
+        $('detail').textContent=r.reason;
+        $('confirm').textContent='Retry the same confirmation';
+        return;
+      }
+      const booked=r.status==='booked';
+      buttons(booked,false);
+      $('title').textContent=booked?'Reservation recorded':({handoff:'Ask the studio team',expired:'Quote expired',conflict:'Someone got there first'}[r.status]||'Check your details');
+      $('detail').textContent=booked?'Booking ID · '+r.booking_id:r.reason;
+      if(booked){
+        renderOffer(r);
+        $('confirm').textContent='Retry the same confirmation';
+        $('note').textContent=r.replay?'Same booking ID. No duplicate.':'Try a retry to check idempotency.';
+      }
+    }
+  }catch{
+    if(unsettled){
+      $('title').textContent='Waiting for the calendar';
+      $('detail').textContent='Check the same calendar before making another request.';
+      buttons(false,false);
+      $('confirm').hidden=false;
+      $('confirm').textContent='Check my receipt';
+      $('confirm').dataset.lookup='yes';
+    }
+    $('note').textContent='Result unknown. Check the local server and retry the same action.';
+    log('unknown','No verified response.');
+  }finally{
+    working=false;
+    controls.forEach(el=>el.disabled=unsettled && el.id!=='confirm');
+  }
+}
+$('request').oninput=reset;
+$('request').onsubmit=event=>{
+  event.preventDefault();reset();
+  run('quote',{slot:$('time').value,guests:Number($('guests').value),step_free:$('access').checked});
+};
+$('confirm').onclick=()=>{
+  if($('confirm').dataset.lookup){
+    delete $('confirm').dataset.lookup;
+    run('receipt',{quote_id:quote,command_id:command});
+  }else{
+    run('confirm',{quote_id:quote,command_id:command,approved:true});
+  }
+};
+$('compete').onclick=()=>run('compete',{quote_id:quote});
+// A reload is a read-only check. The user must click again for any retry.
+try{
+  const pending=JSON.parse(sessionStorage.getItem(key));
+  if(pending?.quote_id && pending?.command_id){
+    quote=pending.quote_id;command=pending.command_id;unsettled=true;
+    run('receipt',{quote_id:quote,command_id:command});
+  }
+}catch{
+  $('note').textContent='Tab storage is unavailable. A receipt cannot be restored.';
+}
+</script>
+</html>
