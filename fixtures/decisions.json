@@ -1,0 +1,4 @@
+[
+  {"request_id":"R-101","customer_id":"BAND-04","attempt":1,"room":"Birch","slot":"10:00","currency":"NOK","amount_minor":33000,"guests":4,"step_free":true},
+  {"request_id":"R-101","customer_id":"BAND-04","attempt":2,"room":"Cedar","slot":"10:00","currency":"NOK","amount_minor":54000,"guests":4,"step_free":true}
+]

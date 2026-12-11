@@ -1,0 +1,56 @@
+{
+  "booking": {
+    "en": [
+      "Is a practice room vacant around lunchtime for a quartet?",
+      "Need a rehearsal studio with no stairs for Saturday morning.",
+      "Please send a price for nine musicians next Tuesday.",
+      "We want to rent a space at half past four.",
+      "Could I get two hours in the drum booth?",
+      "Our vocalist needs step-free access, can we reserve Wednesday?"
+    ],
+    "no": [
+      "Finnes det ledige øvingsrom i morgen tidlig?",
+      "Vi er fire som vil leie studio på lørdag.",
+      "Får jeg pris på et lokale uten trapper neste helg?",
+      "Sju personer vil reservere plass fra klokka atten.",
+      "Har du en ledig tid til bassøving?",
+      "Vi vil øve på onsdag og trenger trinnfri adkomst."
+    ]
+  },
+  "policy": {
+    "en": [
+      "Can I bring my bike inside?",
+      "What is the maximum number of guests in a night class?",
+      "When will the entrance doors unlock for the event?",
+      "Are we allowed to eat at the venue?",
+      "Is there a limit on workshop attendees?",
+      "Can visitors park a car on the premises?"
+    ],
+    "no": [
+      "Hvor mange kan være med på et kurs etter klokken seks?",
+      "Hvor kan man sette fra seg sykkelen?",
+      "Er det lov å ta med noe å spise?",
+      "Hva sier reglene om å ha hund inne?",
+      "Hvor lenge før start er det innslipp?",
+      "Når åpnes dørene før kveldens arrangement?"
+    ]
+  },
+  "staff": {
+    "en": [
+      "You charged us twice for the same rehearsal.",
+      "Move our confirmed studio slot back by an hour.",
+      "Our guitar cable disappeared yesterday.",
+      "I want the payment from last month returned.",
+      "The heater is broken. Could someone visit?",
+      "Please cancel tomorrow's practice room."
+    ],
+    "no": [
+      "Kan noen rette feil på en faktura fra i går?",
+      "Jeg må avlyse øvelsen vi har bestilt.",
+      "Vi betalte to ganger for det samme rommet.",
+      "Mikrofonen virker ikke.",
+      "Kan en ansatt ringe meg om et problem?",
+      "Vi må flytte timen vår til tirsdag."
+    ]
+  }
+}

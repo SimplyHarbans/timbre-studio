@@ -9,6 +9,9 @@ def main():
         sys.exit("Use Python 3.11 or later.")
     root = Path(__file__).resolve().parent
     commands = [
+        (".", ["-m", "unittest", "-v", "billing.test_register"]),
+        (".", ["-m", "unittest", "-v", "test_pilot"]),
+        (".", ["-m", "unittest", "discover", "-s", "routing", "-t", ".", "-v"]),
         ("studio-lab", ["check.py"]),
         ("policy-lab", ["-m", "unittest", "-v"]),
         ("interpret-lab", ["-m", "unittest", "-v"]),

@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 interpret-lab/*.json
 
+
+# Generated batch evidence
+pilot-report*.json

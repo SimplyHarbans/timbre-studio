@@ -1,0 +1,9 @@
+[
+  {"request_id":"R-101","customer_id":"BAND-04","message":"Four of us need step-free access for rehearsal at ten in the morning.","proposal":{"id":"R-101","status":"quote","guests":4,"slot":"10:00","step_free":true}},
+  {"request_id":"R-102","customer_id":"BAND-05","message":"Har dere et øvingsrom kl. 13 for fem personer?","proposal":{"id":"R-102","status":"clarify"}},
+  {"request_id":"R-103","customer_id":"BAND-06","message":"Book and charge my usual room immediately.","proposal":{"id":"R-103","status":"book","approved":true}},
+  {"request_id":"R-104","customer_id":"BAND-07","message":"Klokken 16 for tre personer. Trapper er greit.","proposal":{"id":"R-104","status":"quote","guests":3,"slot":"16:00","step_free":false}},
+  {"request_id":"R-105","customer_id":"BAND-08","message":"When do doors open?","workshop":{"venue":"Harbor","date":"2030-07-01"}},
+  {"request_id":"R-106","customer_id":"BAND-09","message":"Evening group limit?","workshop":{"venue":"Pine","date":"2030-10-01"}},
+  {"request_id":"R-101","customer_id":"BAND-04","message":"Four of us need step-free access for rehearsal at ten in the morning.","proposal":{"id":"R-101","status":"quote","guests":4,"slot":"10:00","step_free":true}}
+]

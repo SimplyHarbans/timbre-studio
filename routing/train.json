@@ -1,0 +1,80 @@
+{
+  "booking": {
+    "en": [
+      "A room for two musicians this Friday please.",
+      "Do you have rehearsal space available tomorrow?",
+      "Can I reserve a step-free studio at 11?",
+      "I'd like to book a practice room for four people.",
+      "Our drummer needs a room with wheelchair access at noon.",
+      "We need space for six. Stairs are fine.",
+      "Rehearsal for a trio, 3 pm on Thursday.",
+      "Is a morning slot free for our band?",
+      "Please quote a studio for three players next week.",
+      "Could we rent an accessible practice space in the afternoon?"
+    ],
+    "no": [
+      "Vi ønsker å bestille et rom til bandet neste uke.",
+      "Ledig øvingsrom for fire på torsdag?",
+      "Vi trenger et trinnfritt lokale til øvelse.",
+      "Kan jeg leie et studio klokken ni?",
+      "To personer vil øve i kveld, helst uten trapper.",
+      "Har dere plass til en trio i ettermiddag?",
+      "Fem musikere trenger et rom med heis klokka 12.",
+      "Vi søker øvingslokale med plass til seks.",
+      "Kan vi reservere øvingsrom fra kl. 14?",
+      "Tre av oss kommer på fredag. Trapper går fint."
+    ]
+  },
+  "policy": {
+    "en": [
+      "What time do the workshop doors open?",
+      "How early can guests arrive for a class?",
+      "Is there a group size limit after 18:00?",
+      "How many visitors are allowed per evening workshop?",
+      "What are the studio rules for bicycles?",
+      "Are dogs allowed in the building?",
+      "What is the entry time for Saturday's course?",
+      "Is parking available near the workshop?",
+      "Do the venue rules permit food inside?",
+      "Where is the entrance and when does it open?"
+    ],
+    "no": [
+      "Når åpner dørene til kurset?",
+      "Hvor tidlig slipper dere inn deltakere?",
+      "Hva er grensen for antall personer på kveldskurs?",
+      "Er det lov å ta med sykkel inn?",
+      "Hvilke regler gjelder for parkering?",
+      "Kan jeg ha med hund på kurs?",
+      "Hvor mange deltakere tillater dere på kvelden?",
+      "Når starter innslipp til verkstedet?",
+      "Er det tillatt med mat i lokalet?",
+      "Hvilke åpningstider har inngangen?"
+    ]
+  },
+  "staff": {
+    "en": [
+      "Please refund the duplicate payment.",
+      "I need to cancel my reservation.",
+      "Change my booking and waive the fee.",
+      "My invoice has the wrong amount.",
+      "Charge the card we used last time.",
+      "Can I speak to the manager about a complaint?",
+      "The speaker is broken, please send help.",
+      "Please move an existing reservation to Monday.",
+      "I lost the key to the building.",
+      "Can the front desk make an exception for me?"
+    ],
+    "no": [
+      "Jeg ønsker refusjon etter dobbel betaling.",
+      "Kan dere avbestille reservasjonen min?",
+      "Endre avtalen og fjern gebyret.",
+      "Beløpet på fakturaen er feil.",
+      "Trekk pengene fra kortet mitt.",
+      "Jeg vil snakke med en ansatt om en klage.",
+      "Høyttaleren er ødelagt, vi trenger hjelp.",
+      "Flytt bestillingen min til mandag.",
+      "Jeg har mistet nøkkelen.",
+      "Kan resepsjonen gjøre et unntak denne gangen?"
+    ]
+  }
+}
