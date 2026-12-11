@@ -1,10 +1,21 @@
 # Timbre · booking a rehearsal room reliably
 
-[Try the interactive demo](https://simplyharbans.github.io/#timbre) · [Browse the portfolio](https://simplyharbans.github.io/)
+[Try the interactive demo](https://simplyharbans.github.io/desk/) · [Browse the portfolio](https://simplyharbans.github.io/)
 
 A four-piece ensemble needs step-free access. Someone takes the quoted room. The next room costs more. The visitor approves it, then the network drops. Should the desk try again?
 
-Timbre models a rehearsal studio with a bilingual inbox and a local booking calendar. Seven inbox deliveries become six requests. A conflict forces a new approval. The calendar process dies after saving the reservation. The desk recovers the receipt and hands one synthetic invoice to a separate register.
+## Take one rehearsal from request to sign-off
+
+[Open the desk](https://simplyharbans.github.io/desk/) · [Customer problem and pilot criteria](https://simplyharbans.github.io/desk/#field) · [Evaluate AI intake](https://simplyharbans.github.io/desk/#ai)
+
+- A coordinator can start with the [Spring Boot 4.2 staff application](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake) or use the public guest desk. The local application signs staff in, runs optional Spring AI 2.1 inference through Ollama, checks returned values against the message, and hands reviewed fields into the same desk.
+- Agree to Birch, let another band take it and approve Cedar. Lose the confirmation, reload, recover, then retry. The case keeps the original booking ID.
+- Choose **Both use the other price**. Open the React and Angular comparison from the case. Both billing records say NOK 330. The agreement says NOK 540. Return to the desk, correct the difference and sign off.
+- [Independently check the signed-off case](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/case-review) from the JSON export. The file records a simulation, with no real musician identity or payment.
+
+## Reproduce a process failure locally
+
+The Python pilot in this repository runs a separate rehearsal shift with a bilingual inbox and a local booking calendar. Seven inbox deliveries become six requests. A conflict forces a new approval. The calendar process dies after saving the reservation. The desk recovers the receipt and hands one synthetic invoice to a separate register.
 
 [Operator guide](PILOT.md) · [Queue suggestion review](routing/README.md)
 
