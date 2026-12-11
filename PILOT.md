@@ -2,6 +2,18 @@
 
 A studio coordinator receives an inbox of rehearsal requests and workshop questions. One group needs step-free access at 10:00. The least expensive suitable room goes to another group. Its replacement costs NOK 210 more. When the customer accepts the replacement, the calendar server stops before sending a reply. A second booking or an unapproved upgrade would be a serious failure.
 
+## Demonstrate it to a coordinator
+
+From `timbre-studio` run `python3 live.py` with Python 3.11+ and open the printed loopback address. Use `--port 8770` if the default port is occupied. Only one operator should use the desk. A page refresh reconnects to the current server session. The offer expires in two minutes.
+
+1. Start the shift. Approve the first, cheaper offer. The desk must stop for a fresh decision.
+2. Approve the replacement. Follow the recovered and replayed receipt IDs in the log.
+3. Select **Register invoice**, then **Test +1 øre**. A rejected copy must leave the original unchanged.
+4. Select **Retry original**. Verify zero additions, one replay and one stored invoice.
+5. Save the shift report. Stop the local server with Ctrl-C and start again. Decline the replacement this time and check that billing is unavailable.
+
+The saved file contains the calendar evidence before the register import. The register lives in a temporary directory while the operator server runs. To test longer retention, use the persistent CLI register below. This exercise restarts the calendar process. Stopping the operator server ends the exercise.
+
 ## Run a complete shift
 
 Use Python 3.11+ from the repository root. The standard library is sufficient. On Windows substitute `py -3` for `python3`.
@@ -76,4 +88,4 @@ docker run --rm --network none timbre-pilot
 docker run --rm --network none -it timbre-pilot --interactive
 ```
 
-The image uses an unprivileged account and an internal loopback connection. No port or persistent volume is needed. The build may need to download the Python base image.
+The image runs the command-line pilot only. It uses an unprivileged account and an internal loopback connection. No port or persistent volume is needed. The build may need to download the Python base image.

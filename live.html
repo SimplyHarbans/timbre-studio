@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timbre · Studio shift</title>
+<style>
+:root{color-scheme:light;--ink:#14213c;--soft:#4a5971;--blue:#203ed0;--line:#d5dcea}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f5f6f9;font:16px/1.53 system-ui,sans-serif}
+header{background:#111c37;color:#fff}main,header div,footer{width:min(1120px,91%);margin:auto}
+header div,nav,.buttons,.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header div{padding:18px 0;justify-content:space-between}
+.logo{font:italic 35px/1 Georgia,serif;letter-spacing:-1px}
+header small{font-size:13px;color:#d2e2ff}
+main{padding:35px 0}h1,h2,h3,p,ol{margin:0}
+h1,h2{font:normal clamp(32px,4vw,46px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:12px 0 16px}
+h2{font-size:31px}h3{font-size:17px}p{color:var(--soft);max-width:62ch}
+.tag,dt{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--blue)}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:25px;align-items:start}
+section,aside{padding:clamp(20px,3.3vw,40px);background:#fff;border:1px solid var(--line);border-radius:17px;min-width:0}
+aside{background:#e8edfb;border:0}
+.buttons{margin-top:24px}button,a{font:600 15px/1.4 system-ui,sans-serif;color:white;background:var(--blue);border:0;cursor:pointer;border-radius:24px;padding:12px 19px;text-decoration:none}
+button.alt,a{color:var(--ink);background:transparent;box-shadow:inset 0 0 0 1px #8896b9}button:disabled{cursor:wait;opacity:.6}
+:focus-visible{outline:3px solid #ee7722;outline-offset:3px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;margin:22px 0 0;padding:20px 0;border-block:1px solid var(--line)}
+dd{margin:4px 0 0;font-weight:550;overflow-wrap:anywhere}
+ol{padding-left:20px}li{padding:6px 0 8px 6px;color:var(--soft)}
+#bill{border-left:3px solid #288274;background:#f2fffa;margin-top:22px;padding:15px 16px}
+#bill.bad,#error{background:#ffefe1;color:#84321e;border-color:#cd5721}
+#error{margin:20px 0;padding:14px}
+.trace{margin-top:22px}.row{border-bottom:1px solid var(--line);align-items:baseline;flex-wrap:nowrap;padding:9px 0;gap:18px;font-size:14px}
+.row strong{flex:0 0 64px}.row span{overflow-wrap:anywhere}
+#history{max-width:100%}.history-id{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+footer{padding-bottom:32px;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:23px 0}header small{font-size:12px}dl{gap:15px 6px}.row{gap:8px}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<header><div><span class="logo">Timbre</span><small>Studio desk &nbsp; / &nbsp; Local pilot · Fictional data</small></div></header>
+<main>
+<div class="grid">
+<section aria-live="polite" aria-atomic="true">
+<span class="tag" id="phase">Connecting</span>
+<h1 id="title">Opening the desk…</h1>
+<p id="detail">Checking for an existing shift.</p>
+<dl hidden id="facts"></dl>
+<div class="buttons" id="choices"></div>
+<p role="alert" id="error" hidden></p>
+</section>
+<aside>
+<span class="tag" id="side-label">Coordinator brief</span>
+<h2 id="side-title">One room, two bands</h2>
+<ol id="brief">
+<li>Review a request for four musicians who need step-free access at 10:00.</li>
+<li>Approve the first offer. Another band takes the room before confirmation. Decide whether the higher price is acceptable.</li>
+<li>On acceptance, the calendar stops after saving the booking. The desk restarts it and recovers the receipt.</li>
+<li>Register the synthetic invoice, change a copy by one øre, then retry the original.</li>
+</ol>
+<div id="finance" hidden>
+<p id="bill-note"></p>
+<div class="buttons" id="imports"></div>
+<div role="status" hidden id="bill"></div>
+</div>
+</aside>
+</div>
+<section class="trace" hidden id="trace">
+<span class="tag">Shift log</span><h2>From inbox to register</h2>
+<p>Events appear in processing order. Queue suggestions come from a separate model after the calendar closes.</p><div id="history"></div>
+</section>
+</main>
+<footer>One shift per server session. Refresh to reconnect. Save the report before stopping the server. No real bookings, payments or external AI calls.</footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const write=(id,text)=>{el(id).textContent=text};
+const money=minor=>'NOK '+(minor/100).toFixed(2);
+let busy=false,poll,download;
+function action(label,path,body={},alt=false,area='choices'){
+  const b=document.createElement('button');
+  b.textContent=label;b.className=alt?'alt':'';
+  b.onclick=()=>send(path,body);
+  el(area).append(b);
+}
+function facts(entries){
+  el('facts').hidden=false;
+  for(const [label,value] of entries){
+    const part=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+    dt.textContent=label;dd.textContent=value;part.append(dt,dd);el('facts').append(part);
+  }
+}
+function title(phase,heading,detail){
+  write('phase',phase);write('title',heading);write('detail',detail);
+}
+function render(state){
+  const {phase,offer:q,report:r,billing:b}=state;
+  for(const id of ['facts','choices','imports','history'])el(id).replaceChildren();
+  el('facts').hidden=el('trace').hidden=el('finance').hidden=el('bill').hidden=true;
+  el('brief').hidden=false;
+  if(phase==='ready'){
+    title('Morning shift','Seven inbox deliveries','Six distinct requests need a decision. One was delivered twice. Start a new calendar and review the musician’s offer.');
+    action('Start shift','start');
+  }else if(phase==='processing'){
+    title('Processing','Checking the calendar…','Keep this tab open or return to it to see the result.');
+    poll=setTimeout(()=>send('state'),300);
+  }else if(phase==='approval'){
+    const next=q.attempt>1;
+    title('Offer '+q.attempt+' · '+q.request_id,q.room+' · '+money(q.amount_minor),
+      next?'Birch was taken. Cedar costs NOK 210 more. The first approval cannot cover a different room or price.':
+      'You are acting for the musician. Decide within two minutes. The calendar checks availability again when you approve.');
+    facts([['Customer',q.customer_id],['Start',q.slot],['Players',q.guests],['Step-free access',q.step_free?'Required':'Optional']]);
+    action('Approve '+q.room,'decide',{quote_id:q.quote_id,approve:true});
+    action('Decline','decide',{quote_id:q.quote_id,approve:false},true);
+  }else if(phase==='done'){
+    const booking=r.bookings[0],invoice=r.invoices[0],m=r.metrics;
+    const recovered=r.events.find(e=>e.type==='receipt_recovered');
+    const replayed=r.events.find(e=>e.type==='retry_replayed');
+    const same=booking && recovered?.booking_id===booking.booking_id && replayed?.booking_id===booking.booking_id;
+    title('Shift complete',booking?booking.room+' · '+money(booking.amount_minor):'No reservation',
+      same?'The calendar stopped after saving the booking. The recovered receipt and the retry returned the same ID.':
+      booking?'Review the booking and confirmation events in the log.':
+      'No booking reached the register. Review the log for the decision and the remaining requests.');
+    facts([['Inbox deliveries',m.input_rows],['Duplicates skipped',m.duplicate_rows],['Approvals',m.approvals],
+      ['Conflicts',m.conflicts],['Unresolved before recovery',m.unresolved_before_recovery],
+      ['Unresolved afterwards',m.unresolved_after_recovery]]);
+    if(download)URL.revokeObjectURL(download);
+    download=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=download;link.download='shift.json';link.textContent='Save shift report';
+    el('choices').append(link);
+    el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
+    write('side-title',invoice?invoice.invoice_id+' · '+money(invoice.amount_minor):'Nothing to bill');
+    write('bill-note',invoice?'Register the invoice. Test a one-øre increase in a copy, then submit the original again.':'The desk exported zero invoice rows.');
+    if(invoice){
+      action(b?'Retry original':'Register invoice','bill',{fault:false},false,'imports');
+      action('Test +1 øre','bill',{fault:true},true,'imports');
+    }
+    if(b){
+      el('bill').hidden=false;el('bill').className=b.status==='accepted'?'':'bad';
+      write('bill',b.status==='accepted'?'Accepted · '+b.added+' added · '+b.replayed+' replayed · '+b.total+' stored':
+        'Rejected · No new charge. '+b.reason);
+    }
+    el('trace').hidden=false;
+    for(const e of r.events){
+      const row=document.createElement('div'),id=document.createElement('strong'),label=document.createElement('span');
+      row.className='row';id.textContent=e.request_id;
+      label.textContent=[e.type.replaceAll('_',' '),e.room,e.amount_minor!=null?money(e.amount_minor):null,
+        e.command_id,e.booking_id,e.reason,e.clause_id,e.text].filter(Boolean).join(' · ');
+      row.append(id,label);el('history').append(row);
+    }
+    for(const item of r.suggestions){
+      const row=document.createElement('div');row.className='row history-id';
+      row.textContent=item.request_id+' · model suggestion · '+item.queue;el('history').append(row);
+    }
+  }else title('Shift stopped','Check the shift before retrying',state.error||'Restart the local server to try a new shift.');
+}
+async function send(path,body){
+  if(busy)return;
+  busy=true;clearTimeout(poll);el('error').hidden=true;
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const response=await fetch('/'+path,body===undefined?{cache:'no-store'}:
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await response.json();
+    if(!response.ok&&!data.phase)throw Error();
+    render(data);
+    if(!response.ok){
+      write('error',data.error||'Check the latest shift state.');el('error').hidden=false;
+    }
+  }catch{
+    write('error','No confirmed reply. Refresh to check the current shift before trying anything else.');
+    el('error').hidden=false;
+  }finally{busy=false}
+}
+send('state');
+</script>
+</body>
+</html>

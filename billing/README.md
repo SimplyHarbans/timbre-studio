@@ -29,6 +29,8 @@ Change only `invoices[0].amount_minor` to `54001` in a copy of the report. Impor
 
 The receiver reads `timbre.pilot.v1` directly. It links each booking to its quoted terms and approval, retires a conflicting offer and checks the replacement has fresh consent. The booking, invoice and export event must agree on identifiers, customer, NOK currency and integer amount. Routing suggestions have no authority. Duplicate claims in one batch are rejected.
 
+Direct confirmations need no recovery events. If a response was lost, the register requires a restart, a recovered receipt and a matching retry before the booking. The lost response, receipt and retry must refer to the approved quote and command. Both receipts must identify the exported booking. When supplied, the recovery counters must agree with the event trail and show no unresolved confirmations.
+
 One SQLite transaction records new invoices and checks existing ones. A reused request, booking, quote or approval command cannot support a different invoice. Any changed claim under a known invoice ID aborts the transaction, including earlier inserts in that batch.
 
 This exercise checks consistency within a synthetic export and against prior accepted records. It cannot authenticate the issuer or prove customer consent outside the supplied events. Use only local test data.

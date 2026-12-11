@@ -114,6 +114,35 @@ class RegisterTests(unittest.TestCase):
                 with self.subTest(key=key, copies=copies), self.assertRaises(ValueError):
                     register(dict(self.doc, **{key: self.doc[key] * copies}), self.db)
 
+    def test_receipt_and_retry_must_match_the_approved_command_and_booking(self):
+        for kind, key in (("approved", "command_id"), ("response_lost", "quote_id"),
+                          ("receipt_recovered", "booking_id"), ("retry_replayed", "booking_id"),
+                          ("retry_replayed", "command_id")):
+            doc = deepcopy(self.report)
+            row = next(e for e in reversed(doc["events"]) if e["type"] == kind)
+            row[key] = "OTHER"
+            with self.subTest(kind=kind, key=key), self.assertRaisesRegex(ValueError, key):
+                register(doc, self.db)
+            self.assertFalse(self.db.exists())
+
+    def test_interrupted_confirmation_requires_a_complete_ordered_trail(self):
+        events = self.doc["events"]
+        start = next(i for i, e in enumerate(events) if e["type"] == "response_lost")
+        trail = events[start:start + 4]
+        for replacement in ([], trail[1:], trail[:-1], trail[::-1], trail * 2):
+            changed = events[:start] + replacement + events[start + 4:]
+            with self.subTest(trail=replacement), self.assertRaises(ValueError):
+                register(dict(self.doc, events=changed), self.db)
+            self.assertFalse(self.db.exists())
+
+    def test_direct_confirmation_needs_no_recovery_events(self):
+        import pilot
+        rows = pilot.read(pilot.FIXTURES / "requests.json")
+        approve = pilot.replay(pilot.read(pilot.FIXTURES / "decisions.json"))
+        direct = pilot.run(rows, approve, drop_reply=False)
+        self.assertEqual(direct["metrics"]["unresolved_before_recovery"], 0)
+        self.assertEqual(register(direct, self.db)["added_minor"], 54000)
+
     def test_foreign_database_stays_untouched(self):
         db = sqlite3.connect(self.db)
         self.addCleanup(db.close)

@@ -7,6 +7,12 @@ APP_ID = 0x5442494C
 MONEY = ("customer_id", "currency", "amount_minor")
 TERMS = (*MONEY, "request_id", "room", "slot")
 OFFER = (*TERMS, "attempt", "guests", "step_free", "quote_id")
+RECOVERY_NEXT = {
+    "response_lost": "service_restarted",
+    "service_restarted": "receipt_recovered",
+    "receipt_recovered": "retry_replayed",
+    "retry_replayed": "booked",
+}
 
 
 def require(ok, reason):
@@ -62,10 +68,26 @@ def claims(report):
             "Missing booking or invoice")
     offers, approvals, booked, exported = {}, {}, set(), set()
     quote_ids, commands = set(), set()
+    recovery = {}
+    interruptions = 0
     records = []
     for event in report["events"]:
         rid, kind = text(event, "request_id"), text(event, "type")
-        if kind == "quoted":
+        # A normal approval can go straight to booking. Once a reply is lost,
+        # require the complete recovery sequence for that request only.
+        if rid in recovery:
+            require(kind == recovery.pop(rid), "Unexpected recovery sequence")
+        elif kind in RECOVERY_NEXT:
+            require(kind == "response_lost", "Recovery without a lost response")
+            interruptions += 1
+        if kind in RECOVERY_NEXT:
+            require(rid in approvals and rid in bookings, "Recovery without an approved booking")
+            if kind != "service_restarted":
+                match(event, approvals[rid], ("quote_id", "command_id"))
+            if kind in ("receipt_recovered", "retry_replayed"):
+                match(event, bookings[rid], ("booking_id",))
+            recovery[rid] = RECOVERY_NEXT[kind]
+        elif kind == "quoted":
             qid = text(event, "quote_id")
             require(qid not in quote_ids and rid not in offers and rid not in booked, "Repeated offer")
             quote_ids.add(qid)
@@ -105,6 +127,14 @@ def claims(report):
             require(rid in booked and rid not in exported, "Unknown or repeated invoice event")
             match(event, invoices[bookings[rid]["booking_id"]], (*MONEY, "booking_id", "invoice_id"))
             exported.add(rid)
+    require(not recovery, "Incomplete recovery trail")
+    if "metrics" in report:
+        metrics = report["metrics"]
+        require(isinstance(metrics, dict), "Invalid metrics")
+        for key, expected in (("unresolved_before_recovery", interruptions),
+                              ("unresolved_after_recovery", 0)):
+            if key in metrics:
+                require(canonical(metrics[key]) == canonical(expected), f"Inconsistent {key}")
     require(not approvals and booked == exported == bookings.keys(), "Incomplete approval or billing trail")
     return records
 

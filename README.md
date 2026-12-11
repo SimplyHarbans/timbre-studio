@@ -8,7 +8,19 @@ Timbre is a fictional studio for practising customer-facing engineering. Seven i
 
 [Operator guide](PILOT.md) · [Inspect the recorded export](https://simplyharbans.github.io/pilot-report.json) · [Download the pilot with independent checks](https://simplyharbans.github.io/Timbre.zip)
 
-## Run a shift
+## Run the entire shift in a browser
+
+Download the bundle above or clone this repository. From the `timbre-studio` folder run
+
+```sh
+python3 live.py
+```
+
+Open the printed address on the same computer. Select **Start shift**, approve Birch, then approve Cedar. The local interface waits for your decisions while the calendar runs in a second process. Inspect the receipt and retry IDs, register the synthetic invoice, test a one-øre discrepancy and retry the original. Only one invoice should remain.
+
+Save the report before pressing Ctrl-C. Run the same command again to try declining the replacement. Each server session owns one temporary shift and register. The public website runs its own smaller browser exercise and can open the saved report locally.
+
+## Run a shift from the terminal
 
 Python 3.11+ with the standard library is sufficient. Run from this directory with a fresh report name. On Windows substitute `py -3` for `python3`.
 
@@ -53,7 +65,7 @@ Open [the local desk](http://127.0.0.1:8765). Choose four players, 10:00 and ste
 
 ## What the checks measure
 
-The suite exercises the calendar, policy retrieval, interpretation, routing, pilot and register with 55 tests plus 12 quote scenarios. Plain keyword ranking gave 7 correct decisions on 18 authored cases. Adding scope rules and abstention gave 17. Both missed “bike” versus “bicycle”. These examples test specific design choices. More unseen questions and real users would be needed to estimate performance. The local classifier is advisory. Field proposals are authored fixtures. No live language model is connected.
+The suite exercises the calendar, policy retrieval, interpretation, routing, pilot and register with automated tests and 12 quote scenarios. Plain keyword ranking gave 7 correct decisions on 18 authored cases. Adding scope rules and abstention gave 17. Both missed “bike” versus “bicycle”. These examples test specific design choices. More unseen questions and real users would be needed to estimate performance. The local classifier is advisory. Field proposals are authored fixtures. No live language model is connected.
 
 ## Limits and the next experiment
 

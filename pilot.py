@@ -129,11 +129,17 @@ def resolve(row, calendar, approve, emit, compete):
             if calendar.post("compete", {"quote_id": qid})["status"] != "simulated":
                 raise RuntimeError("Competition fixture unavailable.")
             emit("competing_booking", room=room["name"], slot=quote["slot"])
-        if approve(terms.copy()) is not True:
+        review = getattr(approve, "review_quote", None)
+        if review is not None:
+            accepted = review(qid, terms.copy())
+        else:
+            accepted = approve(terms.copy())
+        if accepted is not True:
             emit("declined", quote_id=qid, **terms)
             return
         keys = dict(quote_id=qid, command_id=f"{rid}-{attempt}")
-        emit("approved", source="operator" if approve is ask else "fixture", **keys, **terms)
+        source = "operator" if approve is ask or review is not None else "fixture"
+        emit("approved", source=source, **keys, **terms)
         result = confirm(calendar, keys, emit)
         if result["status"] == "conflict" and attempt == 1:
             emit("conflict", quote_id=qid, reason=result["reason"])
