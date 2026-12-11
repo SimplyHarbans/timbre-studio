@@ -1,6 +1,6 @@
 # Timbre · booking a rehearsal room reliably
 
-[Try the interactive demo](https://harbans-grewal.jocundkoi8192.chatgpt.site/#timbre) · [Browse the portfolio](https://harbans-grewal.jocundkoi8192.chatgpt.site/)
+[Try the interactive demo](https://simplyharbans.github.io/#timbre) · [Browse the portfolio](https://simplyharbans.github.io/)
 
 A five-piece ensemble needs step-free access. Someone takes the quoted room. The next room costs more. The visitor approves it, then the network drops. Should the desk try again?
 
