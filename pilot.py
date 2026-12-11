@@ -1,6 +1,7 @@
 """Replay synthetic intake through the real local calendar. See PILOT.md."""
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 from datetime import date
 import json
 from pathlib import Path
@@ -87,11 +88,13 @@ def replay(decisions):
     return lambda offer: canonical(offer) in agreed
 
 
-def confirm(calendar, keys, emit):
+def confirm(calendar, keys, emit, on_interruption):
     command = dict(keys, approved=True)
     try:
         return calendar.post("confirm", command)
     except InterruptedAfterCommit:
+        if on_interruption is not None:
+            on_interruption()
         emit("response_lost", **keys)
         calendar.restart()
         emit("service_restarted")
@@ -106,7 +109,26 @@ def confirm(calendar, keys, emit):
         return receipt
 
 
-def resolve(row, calendar, approve, emit, compete):
+def confirmation_keys(quote_id, terms):
+    return dict(quote_id=quote_id, command_id=f"{terms['request_id']}-{terms['attempt']}")
+
+
+def booking_from_receipt(result, terms):
+    if (result["room"]["name"] != terms["room"]
+            or result["room"]["nok"] * 100 != terms["amount_minor"]
+            or any(result[k] != terms[k] for k in FIELDS)):
+        raise RuntimeError("The receipt does not match the approved offer.")
+    return {**{k: terms[k] for k in ("request_id", "customer_id", "room", "slot",
+                                     "amount_minor", "currency")},
+            "booking_id": result["booking_id"]}
+
+
+def invoice_for(booking):
+    return {**{k: booking[k] for k in ("booking_id", "customer_id", "amount_minor", "currency")},
+            "invoice_id": "INV-" + booking["request_id"]}
+
+
+def resolve(row, calendar, approve, emit, compete, on_interruption):
     if "workshop" in row:
         return workshop(row, emit)
     rid = row["request_id"]
@@ -137,29 +159,27 @@ def resolve(row, calendar, approve, emit, compete):
         if accepted is not True:
             emit("declined", quote_id=qid, **terms)
             return
-        keys = dict(quote_id=qid, command_id=f"{rid}-{attempt}")
+        keys = confirmation_keys(qid, terms)
         source = "operator" if approve is ask or review is not None else "fixture"
         emit("approved", source=source, **keys, **terms)
-        result = confirm(calendar, keys, emit)
+        result = confirm(calendar, keys, emit, on_interruption)
         if result["status"] == "conflict" and attempt == 1:
             emit("conflict", quote_id=qid, reason=result["reason"])
             continue
         if result["status"] != "booked":
             emit("handoff", reason=result["reason"])
             return
-        if result["room"] != room or any(result[k] != v for k, v in fields.items()):
-            raise RuntimeError("The receipt does not match the approved offer.")
-        return dict(booking_id=result["booking_id"], request_id=rid, customer_id=row["customer_id"],
-                    room=room["name"], slot=result["slot"], amount_minor=room["nok"] * 100,
-                    currency="NOK")
+        if result["room"] != room:
+            raise RuntimeError("The receipt does not match the quoted room.")
+        return booking_from_receipt(result, terms)
 
 
-def run(rows, approve, *, compete=True, drop_reply=True):
+def run(rows, approve, *, compete=True, drop_reply=True, database=None, on_interruption=None):
     check_batch(rows)
     bookings, invoices, events = [], [], []
     messages = {}
-    with TemporaryDirectory() as tmp:
-        db = Path(tmp) / "pilot.sqlite3"
+    with (TemporaryDirectory() if database is None else nullcontext()) as tmp:
+        db = Path(tmp) / "pilot.sqlite3" if database is None else database
         with calendar_process(db, drop_reply) as calendar:
             for row in rows:
                 rid = row["request_id"]
@@ -171,13 +191,12 @@ def run(rows, approve, *, compete=True, drop_reply=True):
                     emit("duplicate_skipped")
                     continue
                 messages[rid] = row["message"]
-                booking = resolve(row, calendar, approve, emit, compete)
+                booking = resolve(row, calendar, approve, emit, compete, on_interruption)
                 if booking:
                     bookings.append(booking)
                     emit("booked", **booking)
                     # Synthetic downstream fixture only. No money changes hands.
-                    invoice = {k: booking[k] for k in ("booking_id", "customer_id", "amount_minor", "currency")}
-                    invoice["invoice_id"] = "INV-" + rid
+                    invoice = invoice_for(booking)
                     invoices.append(invoice)
                     emit("invoice_exported", **invoice)
         with Desk(database=db) as calendar:

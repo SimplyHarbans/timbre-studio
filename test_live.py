@@ -15,6 +15,7 @@ class LiveShift(unittest.TestCase):
     def setUp(self):
         http = self.enterContext(live.server(0))
         self.host, self.port = http.server_address
+        self.desk_key = http.desk_key
         self.origin = f"http://{self.host}:{self.port}"
         thread = Thread(target=http.serve_forever, args=(0.03,))
         thread.start()
@@ -24,9 +25,10 @@ class LiveShift(unittest.TestCase):
     def call(self, path="/state", body=None, headers=None, status=200):
         with closing(HTTPConnection(self.host, self.port, timeout=5)) as conn:
             if body is None:
-                conn.request("GET", path)
+                conn.request("GET", path, headers={"X-Timbre-Desk": self.desk_key})
             else:
-                fields = {"Origin": self.origin, "Content-Type": "application/json"}
+                fields = {"Origin": self.origin, "Content-Type": "application/json",
+                          "X-Timbre-Desk": self.desk_key}
                 fields.update(headers or {})
                 conn.request("POST", path, body if isinstance(body, str) else json.dumps(body), fields)
             res = conn.getresponse()
@@ -89,7 +91,8 @@ class LiveShift(unittest.TestCase):
         def decline(_):
             with closing(HTTPConnection(self.host, self.port, timeout=5)) as conn:
                 conn.request("POST", "/decide", json.dumps(dict(quote_id=qid, approve=False)),
-                             {"Origin": self.origin, "Content-Type": "application/json"})
+                             {"Origin": self.origin, "Content-Type": "application/json",
+                              "X-Timbre-Desk": self.desk_key})
                 res = conn.getresponse()
                 res.read()
                 return res.status

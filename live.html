@@ -32,6 +32,9 @@ ol{padding-left:20px}li{padding:6px 0 8px 6px;color:var(--soft)}
 .row strong{flex:0 0 64px}.row span{overflow-wrap:anywhere}
 #history{max-width:100%}.history-id{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
 footer{padding-bottom:32px;font-size:14px;color:var(--soft)}
+input{width:100%;font:inherit;color:var(--ink);border:1px solid #8896b9;border-radius:8px;padding:10px;background:#fff}
+#sharing{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+#sharing p{margin:8px 0}#sharing .buttons{margin-top:12px}
 [hidden]{display:none!important}
 @media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:23px 0}header small{font-size:12px}dl{gap:15px 6px}.row{gap:8px}h1{font-size:32px}}
 </style>
@@ -41,21 +44,26 @@ footer{padding-bottom:32px;font-size:14px;color:var(--soft)}
 <main>
 <div class="grid">
 <section aria-live="polite" aria-atomic="true">
-<span class="tag" id="phase">Connecting</span>
-<h1 id="title">Opening the desk…</h1>
-<p id="detail">Checking for an existing shift.</p>
+<span class="tag" id="phase">Local studio</span>
+<h1 id="title">Open the coordinator link</h1>
+<p id="detail">Use the link printed by the local server. If you have a recovery link, open that link to check your own receipt.</p>
 <dl hidden id="facts"></dl>
+<div id="sharing" hidden>
+<label for="recovery-link"><strong>Musician’s private recovery link</strong></label>
+<p>Save this link before deciding. Anyone with it can view the outcome of this offer. Share it only with the group.</p>
+<input id="recovery-link" readonly spellcheck="false" autocomplete="off">
+<div class="buttons"><button class="alt" id="copy-link">Copy recovery link</button><span id="copy-status" role="status"></span></div>
+</div>
 <div class="buttons" id="choices"></div>
 <p role="alert" id="error" hidden></p>
 </section>
-<aside>
+<aside id="coordinator-panel" hidden>
 <span class="tag" id="side-label">Coordinator brief</span>
-<h2 id="side-title">One room, two bands</h2>
+<h2 id="side-title">Before you begin</h2>
 <ol id="brief">
-<li>Review a request for four musicians who need step-free access at 10:00.</li>
-<li>Approve the first offer. Another band takes the room before confirmation. Decide whether the higher price is acceptable.</li>
-<li>On acceptance, the calendar stops after saving the booking. The desk restarts it and recovers the receipt.</li>
-<li>Register the synthetic invoice, change a copy by one øre, then retry the original.</li>
+<li>Review each offer and save its private link before deciding.</li>
+<li>After a lost reply, use the saved link to check the outcome.</li>
+<li>A confirmed reservation can be sent to the synthetic invoice register.</li>
 </ol>
 <div id="finance" hidden>
 <p id="bill-note"></p>
@@ -69,12 +77,23 @@ footer{padding-bottom:32px;font-size:14px;color:var(--soft)}
 <p>Events appear in processing order. Queue suggestions come from a separate model after the calendar closes.</p><div id="history"></div>
 </section>
 </main>
-<footer>One shift per server session. Refresh to reconnect. Save the report before stopping the server. No real bookings, payments or external AI calls.</footer>
+<footer>Local rehearsal demo · Fictional requests and invoices · No payments</footer>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
 const write=(id,text)=>{el(id).textContent=text};
 const money=minor=>'NOK '+(minor/100).toFixed(2);
+const desk=new URLSearchParams(location.hash.slice(1)).get('desk');
+el('copy-link').onclick=async()=>{
+  const field=el('recovery-link');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    write('copy-status','Link copied.');
+  } catch {
+    field.focus();field.select();
+    write('copy-status','Copy the selected link.');
+  }
+};
 let busy=false,poll,download;
 function action(label,path,body={},alt=false,area='choices'){
   const b=document.createElement('button');
@@ -96,7 +115,12 @@ function render(state){
   const {phase,offer:q,report:r,billing:b}=state;
   for(const id of ['facts','choices','imports','history'])el(id).replaceChildren();
   el('facts').hidden=el('trace').hidden=el('finance').hidden=el('bill').hidden=true;
+  el('coordinator-panel').hidden=false;
   el('brief').hidden=false;
+  el('sharing').hidden=true;
+  el('recovery-link').value='';
+  write('copy-status','');
+  write('side-label','Coordinator brief');write('side-title','One room, two bands');
   if(phase==='ready'){
     title('Morning shift','Seven inbox deliveries','Six distinct requests need a decision. One was delivered twice. Start a new calendar and review the musician’s offer.');
     action('Start shift','start');
@@ -109,8 +133,29 @@ function render(state){
       next?'Birch was taken. Cedar costs NOK 210 more. The first approval cannot cover a different room or price.':
       'You are acting for the musician. Decide within two minutes. The calendar checks availability again when you approve.');
     facts([['Customer',q.customer_id],['Start',q.slot],['Players',q.guests],['Step-free access',q.step_free?'Required':'Optional']]);
+    if(q.recovery_token){
+      el('sharing').hidden=false;
+      el('recovery-link').value=new URL('/recovery#receipt='+q.recovery_token,location.origin).href;
+    }
     action('Approve '+q.room,'decide',{quote_id:q.quote_id,approve:true});
     action('Decline','decide',{quote_id:q.quote_id,approve:false},true);
+  }else if(phase==='resumed'){
+    const receipt=state.receipt;
+    const confirmed=receipt.status==='booked';
+    const headings={declined:'Offer declined',unapproved:'Approval was not recorded',
+      conflict:'This room was taken',expired:'Offer expired',pending:'Confirmation unresolved'};
+    title('Restarted desk',confirmed?'Booking recovered':headings[receipt.status]||'No confirmation found',
+      confirmed?'The calendar retained the original reservation and approved price.':
+      'There is no confirmed receipt for the last offer. The desk will not submit another decision.');
+    if(confirmed){
+      facts([['Room',receipt.room],['Start',receipt.slot],['Approved price',money(receipt.amount_minor)],
+        ['Booking ID',receipt.booking_id]]);
+    }
+    el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
+    write('side-title',confirmed?'Register the recovered booking':'Nothing to register');
+    write('bill-note',confirmed?'Submit the same synthetic invoice again to check for a replay. No payment is collected.':
+      'A stored, approved booking is required.');
+    if(confirmed)invoiceActions(b);
   }else if(phase==='done'){
     const booking=r.bookings[0],invoice=r.invoices[0],m=r.metrics;
     const recovered=r.events.find(e=>e.type==='receipt_recovered');
@@ -130,15 +175,7 @@ function render(state){
     el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
     write('side-title',invoice?invoice.invoice_id+' · '+money(invoice.amount_minor):'Nothing to bill');
     write('bill-note',invoice?'Register the invoice. Test a one-øre increase in a copy, then submit the original again.':'The desk exported zero invoice rows.');
-    if(invoice){
-      action(b?'Retry original':'Register invoice','bill',{fault:false},false,'imports');
-      action('Test +1 øre','bill',{fault:true},true,'imports');
-    }
-    if(b){
-      el('bill').hidden=false;el('bill').className=b.status==='accepted'?'':'bad';
-      write('bill',b.status==='accepted'?'Accepted · '+b.added+' added · '+b.replayed+' replayed · '+b.total+' stored':
-        'Rejected · No new charge. '+b.reason);
-    }
+    if(invoice)invoiceActions(b);
     el('trace').hidden=false;
     for(const e of r.events){
       const row=document.createElement('div'),id=document.createElement('strong'),label=document.createElement('span');
@@ -153,25 +190,43 @@ function render(state){
     }
   }else title('Shift stopped','Check the shift before retrying',state.error||'Restart the local server to try a new shift.');
 }
+function invoiceActions(b){
+  action(b?.status==='accepted'?'Retry original':'Register invoice','bill',{fault:false},false,'imports');
+  action('Test +1 øre','bill',{fault:true},true,'imports');
+  if(b){
+    el('bill').hidden=false;el('bill').className=b.status==='accepted'?'':'bad';
+    write('bill',b.status==='accepted'?'Accepted · '+b.added+' added · '+b.replayed+' replayed · '+b.total+' stored':
+      'Rejected · No new charge. '+b.reason);
+  }
+}
 async function send(path,body){
   if(busy)return;
   busy=true;clearTimeout(poll);el('error').hidden=true;
   document.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
-    const response=await fetch('/'+path,body===undefined?{cache:'no-store'}:
-      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const headers={'X-Timbre-Desk':desk};
+    const response=await fetch('/'+path,body===undefined?{cache:'no-store',headers}:
+      {method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await response.json();
-    if(!response.ok&&!data.phase)throw Error();
+    if(response.status===403){
+      el('coordinator-panel').hidden=el('trace').hidden=el('facts').hidden=el('sharing').hidden=true;
+      el('choices').replaceChildren();
+      title('Local studio','Open the coordinator link','This link has no coordinator access. Use the latest link printed by the server.');
+      return;
+    }
+    if(!response.ok&&!data.phase)throw Error(data.error);
     render(data);
     if(!response.ok){
       write('error',data.error||'Check the latest shift state.');el('error').hidden=false;
     }
   }catch{
-    write('error','No confirmed reply. Refresh to check the current shift before trying anything else.');
+    write('error','The desk did not receive a reply. If the interruption drill stopped the server, restart it and open the new coordinator link. Use the saved recovery link to check the receipt.');
     el('error').hidden=false;
-  }finally{busy=false}
+  }finally{
+    busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);
+  }
 }
-send('state');
+if(desk)send('state');
 </script>
 </body>
 </html>

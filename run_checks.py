@@ -9,7 +9,7 @@ def main():
         sys.exit("Use Python 3.11 or later.")
     root = Path(__file__).resolve().parent
     commands = [
-        (".", ["-m", "unittest", "-v", "test_live"]),
+        (".", ["-m", "unittest", "-v", "test_live", "test_recovery"]),
         (".", ["-m", "unittest", "-v", "billing.test_register"]),
         (".", ["-m", "unittest", "-v", "test_pilot"]),
         (".", ["-m", "unittest", "discover", "-s", "routing", "-t", ".", "-v"]),

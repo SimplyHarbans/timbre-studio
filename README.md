@@ -10,15 +10,27 @@ Timbre is a fictional studio for practising customer-facing engineering. Seven i
 
 ## Run the entire shift in a browser
 
-Download the bundle above or clone this repository. From the `timbre-studio` folder run
+From the repository root, run with Python 3.11 or later.
 
 ```sh
 python3 live.py
 ```
 
-Open the printed address on the same computer. Select **Start shift**, approve Birch, then approve Cedar. The local interface waits for your decisions while the calendar runs in a second process. Inspect the receipt and retry IDs, register the synthetic invoice, test a one-øre discrepancy and retry the original. Only one invoice should remain.
+Open the coordinator link printed in the terminal on the same computer. Start the shift, review Birch, and save Cedar’s private recovery link before deciding on the replacement. A complete shift includes a downloadable report and the synthetic invoice register.
 
-Save the report before pressing Ctrl-C. Run the same command again to try declining the replacement. Each server session owns one temporary shift and register. The public website runs its own smaller browser exercise and can open the saved report locally.
+To demonstrate the loss of both the desk and the browser, use a fresh directory and the interruption flag.
+
+```sh
+python3 live.py --data-dir .timbre-desk/interruption --interrupt-after-commit
+```
+
+Approve Birch, save Cedar’s link outside the browser, then approve Cedar at NOK 540. The calendar and desk exit after the booking commits and before the desk sees the booking response. Close the browser, then restart on the same port with the same data directory.
+
+```sh
+python3 live.py --data-dir .timbre-desk/interruption
+```
+
+Open the saved recovery link in a fresh browser session. It shows the original booking ID, Cedar at 10:00, and the approved NOK 540.00 price. Open the **new** coordinator link to register the invoice, test a one-øre discrepancy, and retry the original. The register retains one invoice. See the [operator guide](PILOT.md) for the decline path and recovery limits.
 
 ## Run a shift from the terminal
 

@@ -4,15 +4,13 @@ A studio coordinator receives an inbox of rehearsal requests and workshop questi
 
 ## Demonstrate it to a coordinator
 
-From `timbre-studio` run `python3 live.py` with Python 3.11+ and open the printed loopback address. Use `--port 8770` if the default port is occupied. Only one operator should use the desk. A page refresh reconnects to the current server session. The offer expires in two minutes.
+Run `python3 live.py` with Python 3.11 or later and open the coordinator link printed in the terminal. The bare loopback address has no coordinator access. Keep the coordinator link on the operator’s computer. The server prints a new coordinator link each time it starts. Use `--port 8770` if needed, and use the same port when restarting a shift.
 
-1. Start the shift. Approve the first, cheaper offer. The desk must stop for a fresh decision.
-2. Approve the replacement. Follow the recovered and replayed receipt IDs in the log.
-3. Select **Register invoice**, then **Test +1 øre**. A rejected copy must leave the original unchanged.
-4. Select **Retry original**. Verify zero additions, one replay and one stored invoice.
-5. Save the shift report. Stop the local server with Ctrl-C and start again. Decline the replacement this time and check that billing is unavailable.
+To rehearse the full interruption, follow the [restart exercise](README.md#run-the-entire-shift-in-a-browser). Copy the Cedar recovery link before approving. A fresh browser can open it with no existing tabs, cookies, or browser storage. The link grants read access to one confirmation only, for as long as the shift data is kept. Anyone who has the link can read that receipt. Keep it private. The desk listens only on loopback and uses synthetic data.
 
-The saved file contains the calendar evidence before the register import. The register lives in a temporary directory while the operator server runs. To test longer retention, use the persistent CLI register below. This exercise restarts the calendar process. Stopping the operator server ends the exercise.
+On the restarted coordinator desk, choose **Register invoice**, **Test +1 øre**, and **Retry original**. The changed copy is rejected. The last attempt adds zero and replays one. The musician’s link has no invoice or approval actions. To demonstrate a decline, use a new `--data-dir`, approve Birch, save the Cedar link, and decline Cedar. It continues to report a decline after a restart. A link saved without a decision shows no approval. A saved approval without a calendar receipt stays unresolved and requires coordinator review.
+
+One local data directory holds one shift. By default it is `.timbre-desk`. Keep the calendar, consent journal and register together. Start another exercise in a different directory. The restarted desk displays the last outcome and can register its confirmed invoice. It does not rebuild the full interrupted shift log or continue unactioned requests. The regular shift still exports the full report when it completes. Loss of the data directory is outside this recovery model.
 
 ## Run a complete shift
 
@@ -78,7 +76,7 @@ Turn off new intake before reverting to manual handling. Reconcile each pending 
 
 Run `python3 run_checks.py` to exercise the default path, manual decline, control run without disruption, malformed proposals, duplicate requests, booking races and the original lab tests. For a new fictional batch, follow the inbox format and run `python3 pilot.py --input your-synthetic.json --interactive`. Custom batches require operator decisions and disable the injected conflict and outage. Never supply customer data.
 
-If the command fails, treat the run as incomplete. Check the diagnostics and reproduce with a fresh report path. Do not post an unreconciled report to a downstream system. The temporary calendar is removed when a run ends. Recovery here covers a calendar process outage while the coordinator retains the command ID. It does not cover coordinator failure, cross-run deduplication, hardware loss or multiple dates. Before a live pilot the venue would need to own identity, request retention, escalation and reconciliation with its real calendar.
+If the command fails, treat the run as incomplete. Check the diagnostics and reproduce with a fresh report path. Do not post an unreconciled report to a downstream system. The temporary calendar is removed when a run ends. The terminal batch covers a calendar process outage while its runner retains the command ID. The browser exercise also covers a coordinator restart using the same local data directory. Cross-shift deduplication, hardware loss and multiple dates are outside both exercises. Before a live pilot the venue would need to own identity, request retention, escalation and reconciliation with its real calendar.
 
 ## Optional container
 

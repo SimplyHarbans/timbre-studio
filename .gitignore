@@ -9,3 +9,6 @@ interpret-lab/*.json
 
 # Generated batch evidence
 pilot-report*.json
+
+# Local recovery databases
+.timbre-desk/

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timbre · Booking recovery</title>
+<style>
+:root{color-scheme:light;--ink:#14213c;--soft:#4a5971;--blue:#203ed0;--line:#d5dcea}
+*{box-sizing:border-box}body{margin:0;background:#f5f6f9;color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+header{background:#111c37;color:#fff}header div,main{width:min(660px,91%);margin:auto}
+header div{padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font:italic 35px/1 Georgia,serif;letter-spacing:-1px}small,footer{font-size:13px}
+main{padding:36px 0}section{padding:clamp(21px,5vw,42px);background:#fff;border:1px solid var(--line);border-radius:17px}
+h1{margin:9px 0 12px;font:normal clamp(30px,6vw,45px)/1.14 Georgia,serif;letter-spacing:-.04em}
+p,footer{color:var(--soft);margin:0}.label,dt{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--blue)}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0;padding:18px 0;border-block:1px solid var(--line)}
+dd{margin:4px 0 0;font-weight:550;overflow-wrap:anywhere}dl div:last-child{grid-column:1/-1}
+button{margin-top:22px;padding:11px 17px;border-radius:24px;border:1px solid #8896b9;background:#fff;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #ee7722;outline-offset:3px}button:disabled{opacity:.6}
+footer{padding:18px 4px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><span class="logo">Timbre</span><small>Local rehearsal demo</small></div></header>
+<main>
+<section>
+<div role="status" aria-live="polite">
+<span class="label">Musician’s receipt</span>
+<h1 id="title">Checking your confirmation…</h1>
+<p id="message"></p>
+<dl id="facts" hidden>
+<div><dt>Room</dt><dd id="room"></dd></div>
+<div><dt>Starts at</dt><dd id="slot"></dd></div>
+<div><dt>Approved price</dt><dd id="price"></dd></div>
+<div><dt>Booking ID</dt><dd id="booking"></dd></div>
+</dl>
+</div>
+<button id="refresh" type="button">Check again</button>
+</section>
+<footer>Fictional studio calendar. Looking up a receipt never submits an approval or collects a payment.</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const token=new URLSearchParams(location.hash.slice(1)).get('receipt');
+const states={
+  unknown:['Recovery link unavailable','Open the complete link the coordinator gave you.'],
+  unapproved:['No approval recorded','This offer has no recorded consent. There is no confirmed receipt to show.'],
+  declined:['Offer declined','The desk recorded a decline for this offer.'],
+  pending:['Confirmation unresolved','There is no confirmed receipt to show. Check again or ask the coordinator to review it.'],
+  conflict:['Room taken','The room became unavailable before this offer could be confirmed.'],
+  expired:['Offer expired','This offer expired before confirmation. Ask the coordinator for a new quote.'],
+  unavailable:['Desk unavailable','No receipt is available right now. Check again once the local desk is back.']
+};
+function display(result){
+  const confirmed=result.status==='booked';
+  const [heading,message]=confirmed
+    ? ['Booking confirmed','This is the original reservation from the studio calendar.']
+    : states[result.status]||states.unavailable;
+  el('title').textContent=heading;
+  el('message').textContent=message;
+  el('facts').hidden=!confirmed;
+  if(confirmed){
+    el('room').textContent=result.room;
+    el('slot').textContent=result.slot;
+    el('price').textContent=result.currency+' '+(result.amount_minor/100).toFixed(2);
+    el('booking').textContent=result.booking_id;
+  }else{
+    for(const id of ['room','slot','price','booking'])el(id).textContent='';
+  }
+}
+async function check(){
+  if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token)){
+    display({status:'unknown'});
+    el('refresh').hidden=true;
+    return;
+  }
+  el('refresh').disabled=true;
+  try {
+    const response=await fetch('/receipt',{cache:'no-store',headers:{'X-Timbre-Receipt':token}});
+    display(response.ok||response.status===404 ? await response.json() : {status:'unavailable'});
+  }catch{
+    display({status:'unavailable'});
+  }finally{
+    el('refresh').disabled=false;
+  }
+}
+el('refresh').addEventListener('click',check);
+check();
+</script>
+</body>
+</html>

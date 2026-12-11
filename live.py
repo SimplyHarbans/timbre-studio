@@ -1,23 +1,36 @@
-"""Run one interactive shift from local synthetic fixtures. Restart for a new shift."""
+"""Run a local synthetic studio shift with private coordinator and recovery links."""
 import argparse
 from contextlib import contextmanager
 from copy import deepcopy
+from hmac import compare_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
+from secrets import token_urlsafe
 import sqlite3
 from tempfile import TemporaryDirectory
 from threading import Condition, Thread
 
 import billing
 import pilot
+from recovery import Recovery
+
+DESK_INTERRUPTED = 72
+
+
+def interrupt_desk():
+    # The calendar child already exited after SQLite committed, before replying.
+    os._exit(DESK_INTERRUPTED)
 
 
 class Shift:
-    def __init__(self, db):
+    def __init__(self, db, recovery=None, interrupt=False):
         self.db = db
+        self.recovery = recovery
+        self.interrupt = interrupt
         self.changed = Condition()
-        self.state = {"phase": "ready"}
+        self.state = {"phase": "resumed" if recovery and recovery.started() else "ready"}
         self.worker = None
         self.closed = False
 
@@ -28,9 +41,18 @@ class Shift:
         if self.worker:
             self.worker.join()
 
+    def snapshot(self):
+        with self.changed:
+            if self.state["phase"] == "resumed":
+                return dict(self.state, receipt=self.recovery.outcome(self.recovery.find()))
+            return self.state
+
     def review_quote(self, quote_id, terms):
         with self.changed:
-            self.state = dict(phase="approval", offer=dict(terms, quote_id=quote_id))
+            offer = dict(terms, quote_id=quote_id)
+            if self.recovery:
+                offer["recovery_token"] = self.recovery.issue(quote_id, terms)
+            self.state = dict(phase="approval", offer=offer)
             self.changed.wait_for(lambda: self.closed or self.state["phase"] != "approval")
             if self.closed:
                 raise RuntimeError("Shift stopped.")
@@ -39,14 +61,16 @@ class Shift:
     def work(self):
         try:
             rows = pilot.read(pilot.FIXTURES / "requests.json")
-            final = dict(phase="done", report=pilot.run(rows, self))
+            report = pilot.run(rows, self, database=self.recovery.calendar if self.recovery else None,
+                               on_interruption=interrupt_desk if self.interrupt else None)
+            final = dict(phase="done", report=report)
         except Exception as exc:
             final = dict(phase="error", error=str(exc) or "Pilot stopped. Restart this shift.")
         with self.changed:
             self.state = final
 
-    def receive(self, fault):
-        copy = deepcopy(self.state["report"])
+    def receive(self, report, fault):
+        copy = deepcopy(report)
         if fault:
             copy["invoices"][0]["amount_minor"] += 1
         try:
@@ -63,7 +87,7 @@ class Shift:
             if self.closed:
                 return 409, {"error": "Shift closed."}
             if path == "/start" and body == {}:
-                if phase == "ready":
+                if phase == "ready" and (self.recovery is None or self.recovery.start()):
                     self.state = {"phase": "processing"}
                     self.worker = Thread(target=self.work)
                     self.worker.start()
@@ -71,14 +95,18 @@ class Shift:
             elif (path == "/decide" and set(body) == {"quote_id", "approve"}
                   and isinstance(body["quote_id"], str) and type(body["approve"]) is bool):
                 if phase == "approval" and body["quote_id"] == self.state["offer"]["quote_id"]:
+                    if self.recovery and not self.recovery.decide(body["quote_id"], body["approve"]):
+                        return 409, {"error": "That offer already has a decision."}
                     self.approved = body["approve"]
                     self.state = {"phase": "processing"}
                     self.changed.notify_all()
                     return 200, self.state
             elif path == "/bill" and set(body) == {"fault"} and type(body["fault"]) is bool:
-                if phase == "done" and self.state["report"]["invoices"]:
-                    self.receive(body["fault"])
-                    return 200, self.state
+                report = (self.state["report"] if phase == "done" else
+                          self.recovery.invoice_report() if phase == "resumed" else None)
+                if report and report["invoices"]:
+                    self.receive(report, body["fault"])
+                    return 200, self.snapshot()
             else:
                 return 400, dict(self.state, error="Invalid command or fields.")
             return 409, dict(self.state, error="Command no longer applies to this shift.")
@@ -97,6 +125,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; connect-src 'self'; "
+                         "script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -105,20 +138,38 @@ class Handler(BaseHTTPRequestHandler):
         return (self.headers.get_all("Host") == [host] and
                 (not post or self.headers.get_all("Origin") == ["http://" + host]))
 
+    def coordinator(self):
+        keys = self.headers.get_all("X-Timbre-Desk", [])
+        return (len(keys) == 1 and keys[0].isascii()
+                and compare_digest(keys[0], self.server.desk_key))
+
     def do_GET(self):
         if not self.local():
             return self.send(403, {"error": "Use the printed loopback URL."})
-        if self.path == "/":
-            return self.send(200, (pilot.ROOT / "live.html").read_bytes(), "text/html")
+        if self.path in ("/", "/recovery"):
+            page = "live.html" if self.path == "/" else "recovery.html"
+            return self.send(200, (pilot.ROOT / page).read_bytes(), "text/html")
+        if self.path == "/receipt":
+            keys = self.headers.get_all("X-Timbre-Receipt", [])
+            recovery = self.server.shift.recovery
+            try:
+                result = recovery.lookup(keys[0]) if recovery and len(keys) == 1 else {"status": "unknown"}
+            except (OSError, sqlite3.Error, ValueError, RuntimeError):
+                return self.send(503, {"status": "unavailable"})
+            return self.send(404 if result["status"] == "unknown" else 200, result)
         if self.path == "/state":
-            with self.server.shift.changed:
-                state = self.server.shift.state
+            if not self.coordinator():
+                return self.send(403, {"error": "Open the coordinator link printed in the terminal."})
+            try:
+                state = self.server.shift.snapshot()
+            except (OSError, sqlite3.Error, ValueError, RuntimeError):
+                return self.send(503, {"error": "Shift store unavailable. Check the terminal."})
             return self.send(200, state)
         self.send(404, {"error": "Unknown path."})
 
     def do_POST(self):
-        if not self.local(post=True):
-            return self.send(403, {"error": "Use the printed loopback URL."})
+        if not self.local(post=True) or not self.coordinator():
+            return self.send(403, {"error": "Open the coordinator link printed in the terminal."})
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if (self.headers.get_content_type() != "application/json" or not 1 <= size <= 1024
@@ -129,13 +180,20 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except (ValueError, TimeoutError):
             return self.send(400, {"error": "Expected a small JSON object."})
-        self.send(*self.server.shift.action(self.path, body))
+        try:
+            result = self.server.shift.action(self.path, body)
+        except (OSError, sqlite3.Error, ValueError, RuntimeError):
+            return self.send(503, {"error": "Shift store unavailable. Check the terminal."})
+        self.send(*result)
 
 
 @contextmanager
-def server(port=8765):
+def server(port=8765, directory=None, interrupt=False):
     with TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", port), Handler) as http:
-        http.shift = Shift(Path(tmp) / "register.sqlite3")
+        recovery = Recovery(directory) if directory is not None else None
+        http.desk_key = token_urlsafe(32)
+        http.shift = Shift(recovery.register if recovery else Path(tmp) / "register.sqlite3",
+                           recovery, interrupt)
         try:
             yield http
         finally:
@@ -145,8 +203,15 @@ def server(port=8765):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
-    with server(parser.parse_args().port) as http:
-        print(f"http://127.0.0.1:{http.server_port}/  ·  Ctrl-C to end this shift", flush=True)
+    parser.add_argument("--data-dir", type=Path, default=Path(".timbre-desk"),
+                        help="Local database directory for one synthetic shift")
+    parser.add_argument("--interrupt-after-commit", action="store_true",
+                        help="Exit the desk and calendar after a booking commits, before receipt recovery")
+    args = parser.parse_args()
+    # Database files belong to the local OS account, like the printed links.
+    os.umask(0o077)
+    with server(args.port, args.data_dir, args.interrupt_after_commit) as http:
+        print(f"http://127.0.0.1:{http.server_port}/#desk={http.desk_key}", flush=True)
         try:
             http.serve_forever()
         except KeyboardInterrupt:
