@@ -8,9 +8,21 @@ Run `python3 live.py` with Python 3.11 or later and open the coordinator link pr
 
 To rehearse the full interruption, follow the [restart exercise](README.md#run-the-entire-shift-in-a-browser). Copy the Cedar recovery link before approving. A fresh browser can open it with no existing tabs, cookies, or browser storage. The link grants read access to one confirmation only, for as long as the shift data is kept. Anyone who has the link can read that receipt. Keep it private. The desk listens only on loopback and uses synthetic data.
 
-On the restarted coordinator desk, choose **Register invoice**, **Test +1 øre**, and **Retry original**. The changed copy is rejected. The last attempt adds zero and replays one. The musician’s link has no invoice or approval actions. To demonstrate a decline, use a new `--data-dir`, approve Birch, save the Cedar link, and decline Cedar. It continues to report a decline after a restart. A link saved without a decision shows no approval. A saved approval without a calendar receipt stays unresolved and requires coordinator review.
+On the restarted coordinator desk, check the original invoice status. If it is awaiting registration, choose **Register invoice**. If it is already registered, choose **Retry original**. Try **Test +1 øre**, then **Retry original**. The changed copy is rejected, the original stays registered, and the last attempt adds zero and replays one. The musician’s link has no invoice or approval actions. To demonstrate a decline, use a new `--data-dir`, approve Birch, save the Cedar link, and decline Cedar. It continues to report a decline after a restart. A link saved without a decision shows no approval. A saved approval without a calendar receipt stays unresolved and requires coordinator review.
 
 One local data directory holds one shift. By default it is `.timbre-desk`. Keep the calendar, consent journal and register together. Start another exercise in a different directory. The restarted desk displays the last outcome and can register its confirmed invoice. It does not rebuild the full interrupted shift log or continue unactioned requests. The regular shift still exports the full report when it completes. Loss of the data directory is outside this recovery model.
+
+## Check the recovered handoff
+
+On the restarted desk, select **Save recovered handoff**. The file contains one confirmed booking and the matching invoice row read from the register, if present. Before registration it reports `invoice_status: "proposed"` and has an empty invoice list. After successful registration it reports `invoice_status: "registered"` and includes the stored invoice. Save it again after changing the register.
+
+From the directory containing the downloaded file, use Node 24 and the existing [Angular2- invoice checker](https://github.com/SimplyHarbans/Angular2-/blob/bbfaf6371ae6f5a90f348952c841be46e2863776/reconcile.ts), either from its repository or the earlier portfolio bundle.
+
+```sh
+node /path/to/Angular2-/reconcile.ts recovered-booking.json
+```
+
+The checker reports `missing_invoice` before registration and matches one booking and one invoice for NOK 540.00 afterward. The file uses the checker’s `timbre.pilot.v1` schema with `scope: "recovered_confirmation"` and an empty events array. It carries no shift metrics, routing suggestions, or claims about other requests. Use the normal completed shift report for checks that require the full event sequence.
 
 ## Run a complete shift
 

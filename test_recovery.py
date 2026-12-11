@@ -135,20 +135,40 @@ class DurableShift(unittest.TestCase):
             self.assertEqual(self.request("/receipt", token=token), expected)
         self.assertEqual(before, [(self.directory / file).read_bytes() for file in files])
         self.assertFalse((self.directory / "register.sqlite3").exists())
-        self.assertEqual(self.desk()["receipt"], expected)
+        restarted = self.desk()
+        self.assertEqual(restarted["receipt"], expected)
+        self.assertEqual(restarted["invoice_status"], "proposed")
+        handoff = restarted["recovered_report"]
+        self.assertEqual(handoff, dict(
+            schema="timbre.pilot.v1", scope="recovered_confirmation", invoice_status="proposed",
+            bookings=[dict(booking_id=booking_id, request_id="R-101", customer_id="BAND-04",
+                           room="Cedar", slot="10:00", amount_minor=54000, currency="NOK")],
+            invoices=[], events=[],
+        ))
         self.desk("/start", {}, status=409)
         self.desk("/decide", {"quote_id": cedar["quote_id"], "approve": True}, status=409)
         self.assertEqual(self.desk("/bill", {"fault": True})["billing"]["status"], "rejected")
         first = self.desk("/bill", {"fault": False})["billing"]
         self.assertEqual((first["added"], first["replayed"], first["added_minor"]), (1, 0, 54000))
+        rejected = self.desk("/bill", {"fault": True})
+        self.assertEqual(rejected["billing"]["status"], "rejected")
+        self.assertEqual(rejected["invoice_status"], "registered")
         self.stop()
         self.launch()
+        restarted = self.desk()
+        self.assertEqual(restarted["invoice_status"], "registered")
+        self.assertNotIn("billing", restarted)
+        registered = restarted["recovered_report"]
+        self.assertEqual(registered["events"], [])
+        self.assertEqual(registered["invoice_status"], "registered")
         replay = self.desk("/bill", {"fault": False})["billing"]
         self.assertEqual((replay["added"], replay["replayed"], replay["total"]), (0, 1, 1))
         with closing(sqlite3.connect(self.directory / "register.sqlite3")) as db:
             [(stored_id, claim)] = db.execute("SELECT booking_id, claim FROM register")
         self.assertEqual(stored_id, booking_id)
         self.assertEqual(json.loads(claim)[0]["amount_minor"], 54000)
+        self.assertEqual(registered["invoices"], [json.loads(claim)[0]])
+        self.assertEqual(registered["bookings"], handoff["bookings"])
         self.assertEqual(self.request("/receipt", token=token), expected)
 
     def test_full_pilot_invoice_can_be_replayed_from_restarted_desk(self):

@@ -43,9 +43,25 @@ class Shift:
 
     def snapshot(self):
         with self.changed:
-            if self.state["phase"] == "resumed":
-                return dict(self.state, receipt=self.recovery.outcome(self.recovery.find()))
-            return self.state
+            state = self.state.copy()
+            phase = state["phase"]
+            if phase == "resumed":
+                row = self.recovery.find()
+                receipt = self.recovery.outcome(row)
+                state["receipt"] = receipt
+                report = self.recovery.invoice_report(row, receipt)
+            else:
+                report = state.get("report") if phase == "done" else None
+            if report and report["invoices"]:
+                status, invoice = billing.registration(report, self.db)
+                state["invoice_status"] = status
+                if phase == "resumed":
+                    state["recovered_report"] = dict(
+                        schema=report["schema"], scope="recovered_confirmation",
+                        invoice_status=status, bookings=report["bookings"],
+                        invoices=[invoice] if invoice is not None else [], events=[],
+                    )
+            return state
 
     def review_quote(self, quote_id, terms):
         with self.changed:
@@ -103,7 +119,7 @@ class Shift:
                     return 200, self.state
             elif path == "/bill" and set(body) == {"fault"} and type(body["fault"]) is bool:
                 report = (self.state["report"] if phase == "done" else
-                          self.recovery.invoice_report() if phase == "resumed" else None)
+                          self.recovery.current_invoice_report() if phase == "resumed" else None)
                 if report and report["invoices"]:
                     self.receive(report, body["fault"])
                     return 200, self.snapshot()

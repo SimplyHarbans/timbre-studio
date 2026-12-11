@@ -107,9 +107,11 @@ class Recovery:
             return {"status": "unknown"}
         return self.outcome(self.find(token))
 
-    def invoice_report(self):
+    def current_invoice_report(self):
         row = self.find()
-        receipt = self.outcome(row)
+        return self.invoice_report(row, self.outcome(row))
+
+    def invoice_report(self, row, receipt):
         if receipt["status"] != "booked":
             return None
         terms = json.loads(row["terms"])

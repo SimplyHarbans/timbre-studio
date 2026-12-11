@@ -42,8 +42,9 @@ footer{padding:18px 4px}[hidden]{display:none!important}
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-const token=new URLSearchParams(location.hash.slice(1)).get('receipt');
+let active;
 const states={
+  checking:['Checking your confirmation…',''],
   unknown:['Recovery link unavailable','Open the complete link the coordinator gave you.'],
   unapproved:['No approval recorded','This offer has no recorded consent. There is no confirmed receipt to show.'],
   declined:['Offer declined','The desk recorded a decline for this offer.'],
@@ -70,22 +71,40 @@ function display(result){
   }
 }
 async function check(){
-  if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token)){
+  active?.controller.abort();
+  const hash=location.hash;
+  const controller=new AbortController();
+  const lookup={hash,controller};
+  active=lookup;
+  const current=()=>active===lookup && location.hash===hash;
+  const keys=new URLSearchParams(hash.slice(1)).getAll('receipt');
+  const token=keys[0] || '';
+  const valid=keys.length===1 && token.length===43 && /^[A-Za-z0-9_-]+$/.test(token);
+  el('refresh').hidden=!valid;
+  if(!valid){
     display({status:'unknown'});
-    el('refresh').hidden=true;
     return;
   }
+  display({status:'checking'});
   el('refresh').disabled=true;
   try {
-    const response=await fetch('/receipt',{cache:'no-store',headers:{'X-Timbre-Receipt':token}});
-    display(response.ok||response.status===404 ? await response.json() : {status:'unavailable'});
+    const response=await fetch('/receipt',{cache:'no-store',signal:controller.signal,
+      headers:{'X-Timbre-Receipt':token}});
+    const result=response.ok||response.status===404 ? await response.json() : {status:'unavailable'};
+    if(current())display(result);
   }catch{
-    display({status:'unavailable'});
+    if(current())display({status:'unavailable'});
   }finally{
-    el('refresh').disabled=false;
+    if(current())el('refresh').disabled=false;
   }
 }
+function followLink(){
+  if(active?.hash!==location.hash)check();
+}
 el('refresh').addEventListener('click',check);
+window.addEventListener('hashchange',followLink);
+window.addEventListener('popstate',followLink);
+window.addEventListener('pageshow',event=>{if(event.persisted)check();});
 check();
 </script>
 </body>

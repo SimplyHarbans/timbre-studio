@@ -67,6 +67,7 @@ input{width:100%;font:inherit;color:var(--ink);border:1px solid #8896b9;border-r
 </ol>
 <div id="finance" hidden>
 <p id="bill-note"></p>
+<p id="bill-state" role="status"></p>
 <div class="buttons" id="imports"></div>
 <div role="status" hidden id="bill"></div>
 </div>
@@ -83,22 +84,25 @@ input{width:100%;font:inherit;color:var(--ink);border:1px solid #8896b9;border-r
 const el=id=>document.getElementById(id);
 const write=(id,text)=>{el(id).textContent=text};
 const money=minor=>'NOK '+(minor/100).toFixed(2);
-const desk=new URLSearchParams(location.hash.slice(1)).get('desk');
+let session,poll,download;
+const current=owner=>session===owner && location.hash===owner.hash;
 el('copy-link').onclick=async()=>{
-  const field=el('recovery-link');
+  const owner=session,field=el('recovery-link');
+  if(!current(owner))return;
   try {
     await navigator.clipboard.writeText(field.value);
-    write('copy-status','Link copied.');
+    if(current(owner))write('copy-status','Link copied.');
   } catch {
+    if(!current(owner))return;
     field.focus();field.select();
     write('copy-status','Copy the selected link.');
   }
 };
-let busy=false,poll,download;
 function action(label,path,body={},alt=false,area='choices'){
   const b=document.createElement('button');
   b.textContent=label;b.className=alt?'alt':'';
-  b.onclick=()=>send(path,body);
+  const owner=session;
+  b.onclick=()=>send(owner,path,body);
   el(area).append(b);
 }
 function facts(entries){
@@ -111,22 +115,32 @@ function facts(entries){
 function title(phase,heading,detail){
   write('phase',phase);write('title',heading);write('detail',detail);
 }
-function render(state){
-  const {phase,offer:q,report:r,billing:b}=state;
+function clearView(){
+  clearTimeout(poll);
+  if(download){URL.revokeObjectURL(download);download=null;}
   for(const id of ['facts','choices','imports','history'])el(id).replaceChildren();
-  el('facts').hidden=el('trace').hidden=el('finance').hidden=el('bill').hidden=true;
+  for(const id of ['facts','trace','finance','bill','sharing','coordinator-panel','error'])el(id).hidden=true;
+  el('recovery-link').value='';
+  for(const id of ['copy-status','bill-state','bill-note','bill','error','side-label','side-title'])write(id,'');
+}
+function reportDownload(label,filename,report){
+  download=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=download;link.download=filename;link.textContent=label;
+  el('choices').append(link);
+}
+function render(state){
+  const {phase,offer:q,report:r,billing:b,invoice_status:registration}=state;
+  clearView();
   el('coordinator-panel').hidden=false;
   el('brief').hidden=false;
-  el('sharing').hidden=true;
-  el('recovery-link').value='';
-  write('copy-status','');
   write('side-label','Coordinator brief');write('side-title','One room, two bands');
   if(phase==='ready'){
     title('Morning shift','Seven inbox deliveries','Six distinct requests need a decision. One was delivered twice. Start a new calendar and review the musician’s offer.');
     action('Start shift','start');
   }else if(phase==='processing'){
     title('Processing','Checking the calendar…','Keep this tab open or return to it to see the result.');
-    poll=setTimeout(()=>send('state'),300);
+    const owner=session;
+    poll=setTimeout(()=>send(owner,'state'),300);
   }else if(phase==='approval'){
     const next=q.attempt>1;
     title('Offer '+q.attempt+' · '+q.request_id,q.room+' · '+money(q.amount_minor),
@@ -153,9 +167,12 @@ function render(state){
     }
     el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
     write('side-title',confirmed?'Register the recovered booking':'Nothing to register');
-    write('bill-note',confirmed?'Submit the same synthetic invoice again to check for a replay. No payment is collected.':
+    write('bill-note',confirmed?'The recovered handoff contains this booking and any matching registered invoice.':
       'A stored, approved booking is required.');
-    if(confirmed)invoiceActions(b);
+    if(confirmed){
+      invoiceActions(registration,b);
+      reportDownload('Save recovered handoff','recovered-booking.json',state.recovered_report);
+    }
   }else if(phase==='done'){
     const booking=r.bookings[0],invoice=r.invoices[0],m=r.metrics;
     const recovered=r.events.find(e=>e.type==='receipt_recovered');
@@ -168,14 +185,11 @@ function render(state){
     facts([['Inbox deliveries',m.input_rows],['Duplicates skipped',m.duplicate_rows],['Approvals',m.approvals],
       ['Conflicts',m.conflicts],['Unresolved before recovery',m.unresolved_before_recovery],
       ['Unresolved afterwards',m.unresolved_after_recovery]]);
-    if(download)URL.revokeObjectURL(download);
-    download=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));
-    const link=document.createElement('a');link.href=download;link.download='shift.json';link.textContent='Save shift report';
-    el('choices').append(link);
+    reportDownload('Save shift report','shift.json',r);
     el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
     write('side-title',invoice?invoice.invoice_id+' · '+money(invoice.amount_minor):'Nothing to bill');
     write('bill-note',invoice?'Register the invoice. Test a one-øre increase in a copy, then submit the original again.':'The desk exported zero invoice rows.');
-    if(invoice)invoiceActions(b);
+    if(invoice)invoiceActions(registration,b);
     el('trace').hidden=false;
     for(const e of r.events){
       const row=document.createElement('div'),id=document.createElement('strong'),label=document.createElement('span');
@@ -190,27 +204,53 @@ function render(state){
     }
   }else title('Shift stopped','Check the shift before retrying',state.error||'Restart the local server to try a new shift.');
 }
-function invoiceActions(b){
-  action(b?.status==='accepted'?'Retry original':'Register invoice','bill',{fault:false},false,'imports');
-  action('Test +1 øre','bill',{fault:true},true,'imports');
+function invoiceActions(registration,b){
+  const labels={
+    registered:'Original invoice registered.',
+    proposed:'Invoice proposed. The original is awaiting registration.',
+    conflict:'The register contains a different claim for this invoice ID.',
+    unavailable:'The register could not be checked.'
+  };
+  write('bill-state',labels[registration]||labels.unavailable);
+  if(registration==='registered'||registration==='proposed'){
+    action(registration==='registered'?'Retry original':'Register invoice','bill',{fault:false},false,'imports');
+    action('Test +1 øre','bill',{fault:true},true,'imports');
+  }
   if(b){
     el('bill').hidden=false;el('bill').className=b.status==='accepted'?'':'bad';
     write('bill',b.status==='accepted'?'Accepted · '+b.added+' added · '+b.replayed+' replayed · '+b.total+' stored':
-      'Rejected · No new charge. '+b.reason);
+      'Rejected · No new invoice registered. '+b.reason);
   }
 }
-async function send(path,body){
-  if(busy)return;
-  busy=true;clearTimeout(poll);el('error').hidden=true;
+function followLink(force=false){
+  const hash=location.hash;
+  if(!force && session?.hash===hash)return;
+  session?.controller.abort();
+  clearView();
+  const keys=new URLSearchParams(hash.slice(1)).getAll('desk');
+  const key=keys[0] || '';
+  const owner={hash,key,controller:new AbortController(),busy:false};
+  session=owner;
+  if(keys.length!==1 || key.length!==43 || !/^[A-Za-z0-9_-]+$/.test(key)){
+    title('Local studio','Open the coordinator link','Use the complete link printed by the local server.');
+    return;
+  }
+  title('Local studio','Checking coordinator access…','');
+  send(owner,'state');
+}
+async function send(owner,path,body){
+  if(!current(owner)||owner.busy)return;
+  owner.busy=true;clearTimeout(poll);el('error').hidden=true;
   document.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
-    const headers={'X-Timbre-Desk':desk};
-    const response=await fetch('/'+path,body===undefined?{cache:'no-store',headers}:
-      {method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const headers={'X-Timbre-Desk':owner.key};
+    const options={cache:'no-store',headers,signal:owner.controller.signal};
+    const response=await fetch('/'+path,body===undefined?options:
+      {...options,method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await response.json();
+    if(!current(owner))return;
     if(response.status===403){
-      el('coordinator-panel').hidden=el('trace').hidden=el('facts').hidden=el('sharing').hidden=true;
-      el('choices').replaceChildren();
+      clearView();
       title('Local studio','Open the coordinator link','This link has no coordinator access. Use the latest link printed by the server.');
       return;
     }
@@ -220,13 +260,20 @@ async function send(path,body){
       write('error',data.error||'Check the latest shift state.');el('error').hidden=false;
     }
   }catch{
-    write('error','The desk did not receive a reply. If the interruption drill stopped the server, restart it and open the new coordinator link. Use the saved recovery link to check the receipt.');
-    el('error').hidden=false;
+    if(current(owner)){
+      write('error','The desk did not receive a reply. If the interruption drill stopped the server, restart it and open the new coordinator link. Use the saved recovery link to check the receipt.');
+      el('error').hidden=false;
+    }
   }finally{
-    busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);
+    if(current(owner)){
+      owner.busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);
+    }
   }
 }
-if(desk)send('state');
+window.addEventListener('hashchange',()=>followLink());
+window.addEventListener('popstate',()=>followLink());
+window.addEventListener('pageshow',event=>{if(event.persisted)followLink(true);});
+followLink();
 </script>
 </body>
 </html>

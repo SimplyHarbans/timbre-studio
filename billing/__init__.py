@@ -1,6 +1,7 @@
 """Offline receipt of synthetic invoice claims. No payment functionality."""
 from contextlib import closing
 import json
+from pathlib import Path
 import sqlite3
 
 APP_ID = 0x5442494C
@@ -137,6 +138,27 @@ def claims(report):
                 require(canonical(metrics[key]) == canonical(expected), f"Inconsistent {key}")
     require(not approvals and booked == exported == bookings.keys(), "Incomplete approval or billing trail")
     return records
+
+
+def registration(report, path):
+    """Read the invoice for this exact booking and approval, if registered."""
+    [(invoice, booking, approval)] = claims(report)
+    path = Path(path)
+    if not path.exists():
+        return "proposed", None
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+            if db.execute("PRAGMA application_id").fetchone()[0] != APP_ID:
+                return "unavailable", None
+            row = db.execute("SELECT claim FROM register WHERE invoice_id=?",
+                             (invoice["invoice_id"],)).fetchone()
+    except sqlite3.Error:
+        return "unavailable", None
+    if row is None:
+        return "proposed", None
+    if row[0] != canonical([invoice, booking, approval]):
+        return "conflict", None
+    return "registered", json.loads(row[0])[0]
 
 
 def register(report, path):

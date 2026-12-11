@@ -6,7 +6,9 @@ A four-piece ensemble needs step-free access. Someone takes the quoted room. The
 
 Timbre is a fictional studio for practising customer-facing engineering. Seven inbox deliveries become six requests. A conflict forces a new approval. The calendar process dies after saving the reservation. The desk recovers the receipt and hands one synthetic invoice to a separate register.
 
-[Operator guide](PILOT.md) · [Inspect the recorded export](https://simplyharbans.github.io/pilot-report.json) · [Download the pilot with independent checks](https://simplyharbans.github.io/Timbre.zip)
+[Operator guide](PILOT.md) · [Earlier portfolio report](https://simplyharbans.github.io/pilot-report.json) · [Earlier portfolio pilot bundle and independent checkers](https://simplyharbans.github.io/Timbre.zip)
+
+Use the [recovery review branch source](https://github.com/SimplyHarbans/timbre-studio/tree/review/durable-receipt-recovery) for the restart exercise below. The website ZIP contains the earlier pilot. It also provides the independent checkers used with this branch.
 
 ## Run the entire shift in a browser
 
@@ -30,7 +32,7 @@ Approve Birch, save Cedar’s link outside the browser, then approve Cedar at NO
 python3 live.py --data-dir .timbre-desk/interruption
 ```
 
-Open the saved recovery link in a fresh browser session. It shows the original booking ID, Cedar at 10:00, and the approved NOK 540.00 price. Open the **new** coordinator link to register the invoice, test a one-øre discrepancy, and retry the original. The register retains one invoice. See the [operator guide](PILOT.md) for the decline path and recovery limits.
+Open the saved recovery link in a fresh browser session. It shows the original booking ID, Cedar at 10:00, and the approved NOK 540.00 price. Open the **new** coordinator link to register the invoice, test a one-øre discrepancy, and retry the original. The register retains one invoice. Select **Save recovered handoff** for a single-confirmation export, then use the [operator guide](PILOT.md#check-the-recovered-handoff) to check it independently.
 
 ## Run a shift from the terminal
 
