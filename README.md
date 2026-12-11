@@ -4,11 +4,48 @@
 
 A four-piece ensemble needs step-free access. Someone takes the quoted room. The next room costs more. The visitor approves it, then the network drops. Should the desk try again?
 
-Timbre is a fictional studio for practising customer-facing engineering. Seven inbox deliveries become six requests. A conflict forces a new approval. The calendar process dies after saving the reservation. The desk recovers the receipt and hands one synthetic invoice to a separate register.
+Timbre models a rehearsal studio with a bilingual inbox and a local booking calendar. Seven inbox deliveries become six requests. A conflict forces a new approval. The calendar process dies after saving the reservation. The desk recovers the receipt and hands one synthetic invoice to a separate register.
 
 [Operator guide](PILOT.md) · [Queue suggestion review](routing/README.md)
 
-Use the matching source bundle for the local exercises. It includes the two independent checker repositories as sibling directories.
+[**Trace Cedar in React and Angular**](https://simplyharbans.github.io/studio-workspace/) · [**Would you release this change?**](https://simplyharbans.github.io/decision-study/) · [**Download the source bundle**](https://simplyharbans.github.io/Timbre.zip)
+
+## Follow one decision across systems
+
+Two records agree on NOK 330. The customer accepted Cedar at NOK 540. Should the invoice go out? Try the [recorded release comparison](https://simplyharbans.github.io/decision-study/) and inspect both checker outputs.
+
+```mermaid
+flowchart TD
+    A["Musician approves Cedar"] --> B["Calendar commits booking and receipt"]
+    B --> C{"Reply received?"}
+    C -->|No| D["Recover the original receipt"]
+    C -->|Yes| E["Confirmed booking"]
+    D --> E
+    E --> F["Invoice register"]
+    E --> G["Shift report"]
+    G --> H["Compare booking and invoice"]
+    G --> I["Check approved terms and events"]
+    F --> J["Audit against the stored quote"]
+    B --> J
+```
+
+**Why two checks?** [TypeScript](https://github.com/SimplyHarbans/timbre-invoice-review) can prove that two rows agree. [Python](https://github.com/SimplyHarbans/timbre-acceptance) checks the expected terms of this specific scenario. The independent [SQL comparison](sql-proof/reconcile.sql) reads the calendar, quote, receipt and register from SQLite. Run `python3 -B sql-proof/check.py` to compare a replay with a one-øre discrepancy and a missing invoice. The altered cases run in memory.
+
+**How many bookings?** The [Kotlin reviewer](https://github.com/SimplyHarbans/submission-outcomes/tree/main/kotlin-review) connects the recovered receipt and retry to the original command. Three activity records describe one booking. Conflicting identifiers withhold the count.
+
+**Who can move a booking?** [React](https://github.com/SimplyHarbans/studio-schedule-review) drafts a proposed room change. [Java](https://github.com/SimplyHarbans/studio-schedule-approvals) reviews it against a separate snapshot. The decision is for planning only. The separate Spring Security exercise demonstrates a second reviewer.
+
+**What does the browser run?** [Independently built React and Angular panels](https://github.com/SimplyHarbans/simplyharbans.github.io/tree/main/studio-workspace) share a booking ID and read a recorded export. The [interactive desk](https://simplyharbans.github.io/#timbre) simulates a lost reply in browser storage. Run the Python desk below to see the calendar process actually exit.
+
+## Run the cross-project checks
+
+Extract the [source bundle](https://simplyharbans.github.io/Timbre.zip) and run this from `timbre-studio` with Python 3.11+, Node 24 and a full JDK 17 or newer. The runner executes local sibling sources, so use trusted checkouts.
+
+```sh
+python3 -B verify_portfolio.py
+```
+
+The [runner](verify_portfolio.py) passes one fresh synthetic shift through the two checkers, register, activity counter and scheduling rules. It also runs two separate studies. [Java calendar snapshots](https://github.com/SimplyHarbans/room-conflict-checker) feed a [JavaScript availability cache](https://github.com/SimplyHarbans/room-availability-cache). A [venue validator](https://github.com/SimplyHarbans/room-outline-validator) identifies crossed walls. These examples use their own fixtures. The browser builds, Kotlin reviewer and Spring approvals have separate checks described in their repositories.
 
 ## Run the entire shift in a browser
 
