@@ -14,7 +14,7 @@ One local data directory holds one shift. By default it is `.timbre-desk`. Keep 
 
 ## Check the recovered handoff
 
-On the restarted desk, select **Save recovered handoff**. The file contains one confirmed booking and the matching invoice row read from the register, if present. Before registration it reports `invoice_status: "proposed"` and has an empty invoice list. After successful registration it reports `invoice_status: "registered"` and includes the stored invoice. Save it again after changing the register.
+On the restarted desk, select **Save recovered handoff**. The file contains one confirmed booking and the matching invoice row read from the register, if present. Before registration it reports `invoice_status: "proposed"` and has an empty invoice list. After successful registration it reports `invoice_status: "registered"` and includes the stored invoice. Each click checks the committed register state again, including from an older desk tab. If the desk cannot confirm that state, it shows an error and downloads no file.
 
 From the directory containing the downloaded file, use Node 24 and the existing [Angular2- invoice checker](https://github.com/SimplyHarbans/Angular2-/blob/bbfaf6371ae6f5a90f348952c841be46e2863776/reconcile.ts), either from its repository or the earlier portfolio bundle.
 

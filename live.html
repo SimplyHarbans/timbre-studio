@@ -123,10 +123,11 @@ function clearView(){
   el('recovery-link').value='';
   for(const id of ['copy-status','bill-state','bill-note','bill','error','side-label','side-title'])write(id,'');
 }
-function reportDownload(label,filename,report){
+function reportLink(label,filename,report){
+  if(download)URL.revokeObjectURL(download);
   download=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=download;link.download=filename;link.textContent=label;
-  el('choices').append(link);
+  return link;
 }
 function render(state){
   const {phase,offer:q,report:r,billing:b,invoice_status:registration}=state;
@@ -171,7 +172,11 @@ function render(state){
       'A stored, approved booking is required.');
     if(confirmed){
       invoiceActions(registration,b);
-      reportDownload('Save recovered handoff','recovered-booking.json',state.recovered_report);
+      const button=document.createElement('button');
+      const owner=session;
+      button.textContent='Save recovered handoff';
+      button.onclick=()=>send(owner,'state',undefined,true);
+      el('choices').append(button);
     }
   }else if(phase==='done'){
     const booking=r.bookings[0],invoice=r.invoices[0],m=r.metrics;
@@ -185,7 +190,7 @@ function render(state){
     facts([['Inbox deliveries',m.input_rows],['Duplicates skipped',m.duplicate_rows],['Approvals',m.approvals],
       ['Conflicts',m.conflicts],['Unresolved before recovery',m.unresolved_before_recovery],
       ['Unresolved afterwards',m.unresolved_after_recovery]]);
-    reportDownload('Save shift report','shift.json',r);
+    el('choices').append(reportLink('Save shift report','shift.json',r));
     el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
     write('side-title',invoice?invoice.invoice_id+' · '+money(invoice.amount_minor):'Nothing to bill');
     write('bill-note',invoice?'Register the invoice. Test a one-øre increase in a copy, then submit the original again.':'The desk exported zero invoice rows.');
@@ -238,7 +243,7 @@ function followLink(force=false){
   title('Local studio','Checking coordinator access…','');
   send(owner,'state');
 }
-async function send(owner,path,body){
+async function send(owner,path,body,saveHandoff=false){
   if(!current(owner)||owner.busy)return;
   owner.busy=true;clearTimeout(poll);el('error').hidden=true;
   document.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -254,14 +259,24 @@ async function send(owner,path,body){
       title('Local studio','Open the coordinator link','This link has no coordinator access. Use the latest link printed by the server.');
       return;
     }
+    if(saveHandoff&&!response.ok)throw Error(data.error);
     if(!response.ok&&!data.phase)throw Error(data.error);
     render(data);
+    if(saveHandoff){
+      const report=data.recovered_report;
+      if(data.phase!=='resumed'||!['proposed','registered'].includes(report?.invoice_status)){
+        throw Error('Current registration could not be confirmed.');
+      }
+      reportLink('Recovered handoff','recovered-booking.json',report).click();
+    }
     if(!response.ok){
       write('error',data.error||'Check the latest shift state.');el('error').hidden=false;
     }
   }catch{
     if(current(owner)){
-      write('error','The desk did not receive a reply. If the interruption drill stopped the server, restart it and open the new coordinator link. Use the saved recovery link to check the receipt.');
+      write('error',saveHandoff?
+        'Could not confirm the current invoice status. No handoff was downloaded. Try again when the desk is available.':
+        'The desk did not receive a reply. If the interruption drill stopped the server, restart it and open the new coordinator link. Use the saved recovery link to check the receipt.');
       el('error').hidden=false;
     }
   }finally{
