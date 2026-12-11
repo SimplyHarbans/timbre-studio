@@ -45,7 +45,7 @@ input{width:100%;font:inherit;color:var(--ink);border:1px solid #8896b9;border-r
 <div class="grid">
 <section aria-live="polite" aria-atomic="true">
 <span class="tag" id="phase">Local studio</span>
-<h1 id="title">Open the coordinator link</h1>
+<h1 id="title" tabindex="-1">Open the coordinator link</h1>
 <p id="detail">Use the link printed by the local server. If you have a recovery link, open that link to check your own receipt.</p>
 <dl hidden id="facts"></dl>
 <div id="sharing" hidden>
@@ -59,7 +59,7 @@ input{width:100%;font:inherit;color:var(--ink);border:1px solid #8896b9;border-r
 </section>
 <aside id="coordinator-panel" hidden>
 <span class="tag" id="side-label">Coordinator brief</span>
-<h2 id="side-title">Before you begin</h2>
+<h2 id="side-title" tabindex="-1">Before you begin</h2>
 <ol id="brief">
 <li>Review each offer and save its private link before deciding.</li>
 <li>After a lost reply, use the saved link to check the outcome.</li>
@@ -102,7 +102,7 @@ function action(label,path,body={},alt=false,area='choices'){
   const b=document.createElement('button');
   b.textContent=label;b.className=alt?'alt':'';
   const owner=session;
-  b.onclick=()=>send(owner,path,body);
+  b.onclick=()=>send(owner,path,body,{control:b});
   el(area).append(b);
 }
 function facts(entries){
@@ -115,11 +115,12 @@ function facts(entries){
 function title(phase,heading,detail){
   write('phase',phase);write('title',heading);write('detail',detail);
 }
-function clearView(){
+function clearView(keepCoordinator=false){
   clearTimeout(poll);
   if(download){URL.revokeObjectURL(download);download=null;}
   for(const id of ['facts','choices','imports','history'])el(id).replaceChildren();
-  for(const id of ['facts','trace','finance','bill','sharing','coordinator-panel','error'])el(id).hidden=true;
+  for(const id of ['facts','trace','finance','bill','sharing','error'])el(id).hidden=true;
+  if(!keepCoordinator)el('coordinator-panel').hidden=true;
   el('recovery-link').value='';
   for(const id of ['copy-status','bill-state','bill-note','bill','error','side-label','side-title'])write(id,'');
 }
@@ -131,7 +132,7 @@ function reportLink(label,filename,report){
 }
 function render(state){
   const {phase,offer:q,report:r,billing:b,invoice_status:registration}=state;
-  clearView();
+  clearView(true);
   el('coordinator-panel').hidden=false;
   el('brief').hidden=false;
   write('side-label','Coordinator brief');write('side-title','One room, two bands');
@@ -175,7 +176,7 @@ function render(state){
       const button=document.createElement('button');
       const owner=session;
       button.textContent='Save recovered handoff';
-      button.onclick=()=>send(owner,'state',undefined,true);
+      button.onclick=()=>send(owner,'state',undefined,{control:button,saveHandoff:true});
       el('choices').append(button);
     }
   }else if(phase==='done'){
@@ -243,9 +244,11 @@ function followLink(force=false){
   title('Local studio','Checking coordinator access…','');
   send(owner,'state');
 }
-async function send(owner,path,body,saveHandoff=false){
+async function send(owner,path,body,{control,saveHandoff=false}={}){
   if(!current(owner)||owner.busy)return;
   owner.busy=true;clearTimeout(poll);el('error').hidden=true;
+  // Keep the keyboard position on a heading that survives disabling and rendering.
+  if(control===document.activeElement)el(path==='bill'?'side-title':'title').focus();
   document.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
     const headers={'X-Timbre-Desk':owner.key};
@@ -255,6 +258,7 @@ async function send(owner,path,body,saveHandoff=false){
     const data=await response.json();
     if(!current(owner))return;
     if(response.status===403){
+      if(el('coordinator-panel').contains(document.activeElement))el('title').focus();
       clearView();
       title('Local studio','Open the coordinator link','This link has no coordinator access. Use the latest link printed by the server.');
       return;

@@ -16,7 +16,7 @@ p,footer{color:var(--soft);margin:0}.label,dt{font-size:12px;letter-spacing:.09e
 dl{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0;padding:18px 0;border-block:1px solid var(--line)}
 dd{margin:4px 0 0;font-weight:550;overflow-wrap:anywhere}dl div:last-child{grid-column:1/-1}
 button{margin-top:22px;padding:11px 17px;border-radius:24px;border:1px solid #8896b9;background:#fff;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
-button:focus-visible{outline:3px solid #ee7722;outline-offset:3px}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #ee7722;outline-offset:3px}button[aria-disabled="true"]{opacity:.6}
 footer{padding:18px 4px}[hidden]{display:none!important}
 </style>
 </head>
@@ -26,7 +26,7 @@ footer{padding:18px 4px}[hidden]{display:none!important}
 <section>
 <div role="status" aria-live="polite">
 <span class="label">Musician’s receipt</span>
-<h1 id="title">Checking your confirmation…</h1>
+<h1 id="title" tabindex="-1">Checking your confirmation…</h1>
 <p id="message"></p>
 <dl id="facts" hidden>
 <div><dt>Room</dt><dd id="room"></dd></div>
@@ -80,13 +80,18 @@ async function check(){
   const keys=new URLSearchParams(hash.slice(1)).getAll('receipt');
   const token=keys[0] || '';
   const valid=keys.length===1 && token.length===43 && /^[A-Za-z0-9_-]+$/.test(token);
-  el('refresh').hidden=!valid;
+  const refresh=el('refresh');
+  const focusLost=!valid && document.activeElement===refresh;
+  refresh.hidden=!valid;
   if(!valid){
+    refresh.removeAttribute('aria-disabled');
     display({status:'unknown'});
+    if(focusLost)el('title').focus();
     return;
   }
   display({status:'checking'});
-  el('refresh').disabled=true;
+  // Keep the check button focused while a read is in flight.
+  refresh.setAttribute('aria-disabled','true');
   try {
     const response=await fetch('/receipt',{cache:'no-store',signal:controller.signal,
       headers:{'X-Timbre-Receipt':token}});
@@ -95,13 +100,15 @@ async function check(){
   }catch{
     if(current())display({status:'unavailable'});
   }finally{
-    if(current())el('refresh').disabled=false;
+    if(current())refresh.removeAttribute('aria-disabled');
   }
 }
 function followLink(){
   if(active?.hash!==location.hash)check();
 }
-el('refresh').addEventListener('click',check);
+el('refresh').addEventListener('click',()=>{
+  if(el('refresh').getAttribute('aria-disabled')!=='true')check();
+});
 window.addEventListener('hashchange',followLink);
 window.addEventListener('popstate',followLink);
 window.addEventListener('pageshow',event=>{if(event.persisted)check();});
