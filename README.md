@@ -1,10 +1,22 @@
 # Timbre · booking a rehearsal room reliably
 
-[Try the interactive demo](https://simplyharbans.github.io/desk/) · [Browse the portfolio](https://simplyharbans.github.io/)
+[Run Studio](https://simplyharbans.github.io/workspace/#/demo) · [Architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Port Call](https://simplyharbans.github.io/port-call/) · [Engineering blog](https://simplyharbans.github.io/blog/)
+
+**Recovery · Python and SQL**
+
+## Reproduce a lost confirmation across a process restart
+
+Run `python3 -B verify_portfolio.py` and follow the restart exercise below. Compare the reservation ID before and after retry, then check the approved price against both finance records.
+
+For the current full workspace use the [Spring service](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake) and the [independent Python verifier](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/workspace-review). The original desk and its pilot formats remain available below.
+
+---
+
+[Original desk exercise](https://simplyharbans.github.io/desk/) · [Browse the portfolio](https://simplyharbans.github.io/)
 
 A four-piece ensemble needs step-free access. Someone takes the quoted room. The next room costs more. The visitor approves it, then the network drops. Should the desk try again?
 
-## Take one rehearsal from request to sign-off
+## Original desk exercise and case-review format
 
 [Open the desk](https://simplyharbans.github.io/desk/) · [Customer problem and pilot criteria](https://simplyharbans.github.io/desk/#field) · [Evaluate AI intake](https://simplyharbans.github.io/desk/#ai)
 
