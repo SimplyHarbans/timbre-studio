@@ -1,24 +1,18 @@
-# Timbre · booking a rehearsal room reliably
+# Timbre · Booking recovery with Python and SQL
 
-**Harbans Singh Grewal** · Technical Lead & Solutions Architect · [End-to-end Software Delivery Intelligence](https://simplyharbans.github.io/ai-engineering/#lifecycle) · [CV](https://simplyharbans.github.io/cv/)
+## The reservation committed. The coordinator saw no reply.
 
-**Recovery · Python and SQL**
+A second attempt should recover the same reservation at the accepted price. This implementation lets me stop the process, restart it and compare the receipt with the stored booking and finance records.
 
-I built this Python and SQL implementation to test what survives a lost reply and a process restart. The exercise follows a booking from its approved price to the recovered receipt and finance records.
+[Run the portfolio checks](verify_portfolio.py) · [Inspect the SQL](sql-proof/reconcile.sql) · [Read the pilot criteria](PILOT.md)
 
-[Run Studio](https://simplyharbans.github.io/workspace/#/demo) · [Spring AI traces and private launch](https://simplyharbans.github.io/studio-ai/) · [Architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Port Call](https://simplyharbans.github.io/port-call/) · [Engineering blog](https://simplyharbans.github.io/blog/)
+This repository contains the Python pilot and its original desk format. The current signed-in Spring application has its own database. Choose the checker that understands the export you have.
+
+[Open the original desk](https://simplyharbans.github.io/desk/) · [Run the Spring service](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake) · [Verify the current format](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/workspace-review)
 
 ## Reproduce a lost confirmation across a process restart
 
 Run `python3 -B verify_portfolio.py` and follow the restart exercise below. Compare the reservation ID before and after retry, then check the approved price against both finance records.
-
-For the current full workspace use the [Spring service](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake) and the [independent Python verifier](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/workspace-review). The original desk and its pilot formats remain available below.
-
----
-
-[Original desk exercise](https://simplyharbans.github.io/desk/) · [Browse the portfolio](https://simplyharbans.github.io/)
-
-A four-piece ensemble needs step-free access. Someone takes the quoted room. The next room costs more. The visitor approves it, then the network drops. Should the desk try again?
 
 ## Original desk exercise and case-review format
 
@@ -160,3 +154,7 @@ This is a local single-operator demo with a fictional calendar, one date and no 
 For a future pilot I would first observe how coordinators handle requests today. I would track completed requests, incorrect bookings, handoffs, handling time and cost per accepted request. A repeated or unapproved booking would stop the pilot.
 
 Built with AI assistance. The decisions, tests and synthetic fixtures are included for independent inspection.
+
+---
+
+[Harbans Singh Grewal](https://github.com/SimplyHarbans) · [Software Delivery Intelligence](https://simplyharbans.github.io/ai-engineering/#walkthrough) · [Studio architecture](https://simplyharbans.github.io/timbre/) · [All components](https://simplyharbans.github.io/#projects) · [Engineering blog](https://simplyharbans.github.io/blog/) · [CV](https://simplyharbans.github.io/cv/)
