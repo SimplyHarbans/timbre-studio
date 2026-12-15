@@ -14,15 +14,15 @@ This repository contains the Python pilot and its original desk format. The curr
 
 ## Reproduce a lost confirmation across a process restart
 
-Run `python3 -B verify_portfolio.py` and follow the restart exercise below. Compare the reservation ID before and after retry, then check the approved price against both finance records.
+For a standalone run, use Python 3.11+ and follow the [restart exercise](#run-the-entire-shift-in-a-browser). Check the recovered room and price against the approved offer, then register the invoice and choose **Retry original**. The register should still contain one invoice. The optional [cross-project checks](#run-the-cross-project-checks) also need seven sibling projects, Node 24 and a full JDK 17 or newer.
 
 ## Original desk exercise and case-review format
 
 [Open the desk](https://simplyharbans.github.io/desk/) · [Customer problem and pilot criteria](https://simplyharbans.github.io/desk/#field) · [Evaluate AI intake](https://simplyharbans.github.io/desk/#ai)
 
-- A coordinator can start with the [Spring Boot 4.2 staff application](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake) or use the public guest desk. The local application signs staff in, runs optional Spring AI 2.1 inference through Ollama, checks returned values against the message, and hands reviewed fields into the same desk.
+- Use the [guest desk](https://simplyharbans.github.io/desk/) for the steps below. In the [Spring Boot 4.2 staff application](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake), sign in, review the request and choose **Open classic desk** to use the same case format. **Create workspace request** starts a different workflow with its [own verifier](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/workspace-review).
 - Agree to Birch, let another band take it and approve Cedar. Lose the confirmation, reload, recover, then retry. The case keeps the original booking ID.
-- Choose **Both use the other price**. Open the React and Angular comparison from the case. Both billing records say NOK 330. The agreement says NOK 540. Return to the desk, correct the difference and sign off.
+- Choose **Both use the other price**. In the guest desk, open the React and Angular comparison from the case. Both billing records say NOK 330. The agreement says NOK 540. Return to the desk, correct the difference and sign off.
 - [Independently check the signed-off case](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/case-review) from the JSON export. The file records a simulation, with no real musician identity or payment.
 
 ## Reproduce a process failure locally
@@ -58,7 +58,7 @@ flowchart TD
 
 **Who can move a booking?** [React](https://github.com/SimplyHarbans/studio-schedule-review) drafts a proposed room change. [Java](https://github.com/SimplyHarbans/studio-schedule-approvals) reviews it against a separate snapshot. The decision is for planning only. The separate Spring Security exercise demonstrates a second reviewer.
 
-**What does the browser run?** [Independently built React and Angular panels](https://github.com/SimplyHarbans/simplyharbans.github.io/tree/main/studio-workspace) share a booking ID and read a recorded export. The [interactive desk](https://simplyharbans.github.io/#timbre) simulates a lost reply in browser storage. Run the Python desk below to see the calendar process actually exit.
+**What does the browser run?** [Independently built React and Angular panels](https://github.com/SimplyHarbans/simplyharbans.github.io/tree/main/studio-workspace) share a booking ID and read a recorded export. The [guest desk](https://simplyharbans.github.io/desk/) simulates a lost reply in browser storage. Run the Python desk below to see the calendar process actually exit.
 
 ## Run the cross-project checks
 
@@ -106,7 +106,7 @@ python3 -m billing pilot-report.json --db billing/register.sqlite3
 
 The first import should add one NOK 540 invoice. The second should add zero and replay one. The register is durable across invocations. Replay the same file for retries. Each new shift uses a fresh calendar and should use a separate register.
 
-For a different outcome run `python3 pilot.py --interactive`. Approve Birch and decline the more expensive Cedar offer. The export should contain neither a reservation for the group nor an invoice. To inspect a file, choose **Pilot report** in the [browser exercise](https://simplyharbans.github.io/#timbre) and open your JSON locally.
+For a different outcome run `python3 pilot.py --interactive`. Approve Birch and decline the more expensive Cedar offer. The export should contain neither a reservation for the group nor an invoice. To inspect the JSON, open [Timbre in the engineering studies](https://simplyharbans.github.io/engineering/#timbre). Expand **Explore the earlier desk, recorded shift and policy exercises**, choose **Pilot report** and select the file under **Inspect your own run**. The file stays in the browser.
 
 ## Try to break the handoff
 
