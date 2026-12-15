@@ -1,5 +1,7 @@
 # Timbre · Booking recovery with Python and SQL
 
+[Portfolio in one minute](https://simplyharbans.github.io/#overview) · [How I would handle a missing confirmation at the desk](https://simplyharbans.github.io/blog/invisible-booking/)
+
 ## The reservation committed. The coordinator saw no reply.
 
 A second attempt should recover the same reservation at the accepted price. This implementation lets me stop the process, restart it and compare the receipt with the stored booking and finance records.
