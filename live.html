@@ -194,7 +194,7 @@ function render(state){
     el('choices').append(reportLink('Save shift report','shift.json',r));
     el('brief').hidden=true;el('finance').hidden=false;write('side-label','Invoice register');
     write('side-title',invoice?invoice.invoice_id+' · '+money(invoice.amount_minor):'Nothing to bill');
-    write('bill-note',invoice?'Register the invoice. Test a one-øre increase in a copy, then submit the original again.':'The desk exported zero invoice rows.');
+    write('bill-note',invoice?'Register the invoice. Add NOK 0.01 to a copy, then retry the original.':'The desk exported zero invoice rows.');
     if(invoice)invoiceActions(registration,b);
     el('trace').hidden=false;
     for(const e of r.events){
@@ -220,7 +220,7 @@ function invoiceActions(registration,b){
   write('bill-state',labels[registration]||labels.unavailable);
   if(registration==='registered'||registration==='proposed'){
     action(registration==='registered'?'Retry original':'Register invoice','bill',{fault:false},false,'imports');
-    action('Test +1 øre','bill',{fault:true},true,'imports');
+    action('Add NOK 0.01','bill',{fault:true},true,'imports');
   }
   if(b){
     el('bill').hidden=false;el('bill').className=b.status==='accepted'?'':'bad';

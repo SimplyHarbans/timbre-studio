@@ -8,7 +8,7 @@ Run `python3 live.py` with Python 3.11 or later and open the coordinator link pr
 
 To rehearse the full interruption, follow the [restart exercise](README.md#run-the-entire-shift-in-a-browser). Copy the Cedar recovery link before approving. A fresh browser can open it with no existing tabs, cookies, or browser storage. The link grants read access to one confirmation only, for as long as the shift data is kept. Anyone who has the link can read that receipt. Keep it private. The desk listens only on loopback and uses synthetic data.
 
-On the restarted coordinator desk, check the original invoice status. If it is awaiting registration, choose **Register invoice**. If it is already registered, choose **Retry original**. Try **Test +1 øre**, then **Retry original**. The changed copy is rejected, the original stays registered, and the last attempt adds zero and replays one. The musician’s link has no invoice or approval actions. To demonstrate a decline, use a new `--data-dir`, approve Birch, save the Cedar link, and decline Cedar. It continues to report a decline after a restart. A link saved without a decision shows no approval. A saved approval without a calendar receipt stays unresolved and requires coordinator review.
+On the restarted coordinator desk, check the original invoice status. If it is awaiting registration, choose **Register invoice**. If it is already registered, choose **Retry original**. Try **Add NOK 0.01**, then **Retry original**. The changed copy is rejected, the original stays registered, and the last attempt adds zero and replays one. The musician’s link has no invoice or approval actions. To demonstrate a decline, use a new `--data-dir`, approve Birch, save the Cedar link, and decline Cedar. It continues to report a decline after a restart. A link saved without a decision shows no approval. A saved approval without a calendar receipt stays unresolved and requires coordinator review.
 
 One local data directory holds one shift. By default it is `.timbre-desk`. Keep the calendar, consent journal and register together. Start another exercise in a different directory. The restarted desk displays the last outcome and can register its confirmed invoice. It does not rebuild the full interrupted shift log or continue unactioned requests. The regular shift still exports the full report when it completes. Loss of the data directory is outside this recovery model.
 
@@ -64,8 +64,8 @@ Type **YES** for Birch at NOK 330. Decline Cedar at NOK 540 by typing **NO**. Ch
 The `timbre.pilot.v1` JSON object exposes five collections of evidence.
 
 - `events` preserves decision order. Match the second quote and command IDs to the recovered receipt. The recovered, replayed and booked IDs must agree.
-- `bookings` contains verified customer reservations. The default run yields one booking for BAND-04 in Cedar at 10:00, priced at 54000 minor units of NOK.
-- `invoices` contains a **synthetic downstream fixture** derived from each successful booking. No payment, invoicing service or external calendar is involved. A consumer can test its exception handling by changing the amount by one minor unit in a copy of the report.
+- `bookings` contains verified customer reservations. The default run yields one booking for BAND-04 in Cedar at 10:00, priced at NOK 540.00 (`amount_minor: 54000`).
+- `invoices` contains a **synthetic downstream fixture** derived from each successful booking. No payment, invoicing service or external calendar is involved. A consumer can test its exception handling by increasing the invoice by NOK 0.01 in a copy of the report.
 - `metrics` counts input rows, unique IDs, duplicates, approvals, conflicts, unresolved confirmations before and after receipt lookup, persisted customer bookings and exported invoice rows. The occupied fixture rooms are excluded.
 - `suggestions` records one recommended queue per unique request in first-seen order. Each entry has a `request_id` and a `queue` of `booking`, `policy` or `staff`. The [local classifier](routing/README.md) runs after calendar reconciliation. The standalone routing CLI retains all seven rows, while this report covers the six unique requests. A suggestion cannot authorize a booking, choose a price or decide which policy applies. For example, a message assigned to the booking queue can still require clarification. Run `python3 -m routing --evaluate` from the repository root to examine routing errors separately.
 
@@ -73,7 +73,7 @@ For the default batch the caller initially lacks the outcome of **one** confirma
 
 ## Close the shift
 
-Open the export in the [portfolio](https://simplyharbans.github.io/#timbre) under **Pilot report**. The viewer displays the trace and compares booking rows with invoice rows. Add a duplicate invoice, then restore the original. No data is posted to a remote service.
+Open [Timbre](https://simplyharbans.github.io/engineering/#timbre), expand **Try the booking, billing and policy exercises** and choose **Pilot report**. Select the export under **Inspect your own run**. The viewer displays the trace and compares booking rows with invoice rows. Add a duplicate invoice, then restore the original. No data is posted to a remote service.
 
 Run the [separate invoice receiver](billing/README.md) against the unchanged export twice. The first import adds the invoice. The second confirms the earlier record. If the receiver rejects the batch, keep it out of the register, preserve the original and compare the quoted, approved, booked and invoiced amounts. A new quote always requires fresh approval.
 

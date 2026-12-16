@@ -13,7 +13,7 @@ python3 -m billing pilot-report.json --db billing/register.sqlite3
 python3 -m unittest -v billing.test_register
 ```
 
-With the default scenario the first call adds one invoice for 54,000 øre (NOK 540). The second reads the same file in a fresh process and returns this summary.
+With the default scenario the first call adds one invoice for NOK 540.00. The second reads the same file in a fresh process and returns this summary.
 
 ```json
 {"status":"accepted","added":0,"replayed":1,"total":1,"currency":"NOK","added_minor":0}
@@ -23,7 +23,7 @@ With the default scenario the first call adds one invoice for 54,000 øre (NOK 5
 
 ## How to investigate a mismatch
 
-Change only `invoices[0].amount_minor` to `54001` in a copy of the report. Import the copy against the same database. The process exits 1 with `status` set to `rejected`, a reason and `total` set to null. The whole batch is rejected. Replay the original to confirm that only the original record remains. Keep the failed file for investigation and correct the source of the discrepancy before retrying.
+Change only `invoices[0].amount_minor` to `54001` (NOK 540.01) in a copy of the report. Import the copy against the same database. The process exits 1 with `status` set to `rejected`, a reason and `total` set to null. The whole batch is rejected. Replay the original to confirm that only the original record remains. Keep the failed file for investigation and correct the source of the discrepancy before retrying.
 
 ## What the register checks
 

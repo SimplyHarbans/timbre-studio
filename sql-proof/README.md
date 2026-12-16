@@ -6,7 +6,7 @@ Run from the Timbre repository root with Python 3.11+ and SQLite JSON functions.
 python3 -B sql-proof/check.py
 ```
 
-The default exercise runs the synthetic pilot, recovers Cedar after the calendar interruption and submits the same invoice twice. The [SQL query](reconcile.sql) should find one match at 54,000 øre. The exercise raises the invoice by one øre, then removes it, both in memory. Reopening the original files must return the original match.
+The default exercise runs the synthetic pilot, recovers Cedar after the calendar interruption and submits the same invoice twice. The [SQL query](reconcile.sql) should find one match at NOK 540.00. In memory, the exercise adds NOK 0.01 to the invoice, then removes the invoice. Reopening the original files must return the original match.
 
 To investigate a saved synthetic desk instead, stop the desk after registering an invoice and supply its data directory.
 

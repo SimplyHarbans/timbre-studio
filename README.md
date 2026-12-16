@@ -22,7 +22,7 @@ For a standalone run, use Python 3.11+ and follow the [restart exercise](#run-th
 
 - Use the [guest desk](https://simplyharbans.github.io/desk/) for the steps below. In the [Spring Boot 4.2 staff application](https://github.com/SimplyHarbans/studio-schedule-approvals/tree/main/intake), sign in, review the request and choose **Open classic desk** to use the same case format. **Create workspace request** starts a different workflow with its [own verifier](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/workspace-review).
 - Agree to Birch, let another band take it and approve Cedar. Lose the confirmation, reload, recover, then retry. The case keeps the original booking ID.
-- Choose **Both use the other price**. In the guest desk, open the React and Angular comparison from the case. Both billing records say NOK 330. The agreement says NOK 540. Return to the desk, correct the difference and sign off.
+- Choose **Use the other room’s price for both**. In the guest desk, open the React and Angular comparison from the case. Both billing records say NOK 330. The agreement says NOK 540. Return to the desk, correct the difference and sign off.
 - [Independently check the signed-off case](https://github.com/SimplyHarbans/timbre-acceptance/tree/master/case-review) from the JSON export. The file records a simulation, with no real musician identity or payment.
 
 ## Reproduce a process failure locally
@@ -52,7 +52,7 @@ flowchart TD
     B --> J
 ```
 
-**Why two checks?** [TypeScript](https://github.com/SimplyHarbans/timbre-invoice-review) can prove that two rows agree. [Python](https://github.com/SimplyHarbans/timbre-acceptance) checks the expected terms of this specific scenario. The independent [SQL comparison](sql-proof/reconcile.sql) reads the calendar, quote, receipt and register from SQLite. Run `python3 -B sql-proof/check.py` to compare a replay with a one-øre discrepancy and a missing invoice. The altered cases run in memory.
+**Why two checks?** [TypeScript](https://github.com/SimplyHarbans/timbre-invoice-review) can prove that two rows agree. [Python](https://github.com/SimplyHarbans/timbre-acceptance) checks the expected terms of this specific scenario. The independent [SQL comparison](sql-proof/reconcile.sql) reads the calendar, quote, receipt and register from SQLite. Run `python3 -B sql-proof/check.py` to compare a replay with a NOK 0.01 overcharge and a missing invoice. The altered cases run in memory.
 
 **How many bookings?** The [Kotlin reviewer](https://github.com/SimplyHarbans/submission-outcomes/tree/main/kotlin-review) connects the recovered receipt and retry to the original command. Three activity records describe one booking. Conflicting identifiers withhold the count.
 
@@ -92,7 +92,7 @@ Approve Birch, save Cedar’s link outside the browser, then approve Cedar at NO
 python3 live.py --data-dir .timbre-desk/interruption
 ```
 
-Open the saved recovery link in a fresh browser session. It shows the original booking ID, Cedar at 10:00, and the approved NOK 540.00 price. Open the **new** coordinator link to register the invoice, test a one-øre discrepancy, and retry the original. The register retains one invoice. Select **Save recovered handoff** for a single-confirmation export, then use the [operator guide](PILOT.md#check-the-recovered-handoff) to check it independently.
+Open the saved recovery link in a fresh browser session. It shows the original booking ID, Cedar at 10:00, and the approved NOK 540.00 price. Open the **new** coordinator link and choose **Register invoice**. Select **Add NOK 0.01** to test a copy, then **Retry original**. The register retains one invoice. Select **Save recovered handoff** for a single-confirmation export, then use the [operator guide](PILOT.md#check-the-recovered-handoff) to check it independently.
 
 ## Run a shift from the terminal
 
@@ -106,7 +106,7 @@ python3 -m billing pilot-report.json --db billing/register.sqlite3
 
 The first import should add one NOK 540 invoice. The second should add zero and replay one. The register is durable across invocations. Replay the same file for retries. Each new shift uses a fresh calendar and should use a separate register.
 
-For a different outcome run `python3 pilot.py --interactive`. Approve Birch and decline the more expensive Cedar offer. The export should contain neither a reservation for the group nor an invoice. To inspect the JSON, open [Timbre in the engineering studies](https://simplyharbans.github.io/engineering/#timbre). Expand **Explore the earlier desk, recorded shift and policy exercises**, choose **Pilot report** and select the file under **Inspect your own run**. The file stays in the browser.
+For a different outcome run `python3 pilot.py --interactive`. Approve Birch and decline the more expensive Cedar offer. The export should contain neither a reservation for the group nor an invoice. To inspect the JSON, open [Timbre in the engineering studies](https://simplyharbans.github.io/engineering/#timbre). Expand **Try the booking, billing and policy exercises**, choose **Pilot report** and select the file under **Inspect your own run**. The file stays in the browser.
 
 ## Try to break the handoff
 
@@ -116,7 +116,7 @@ The [cross-project runner](verify_shift.py) also needs Node 24 and the sibling c
 python3 verify_shift.py --reconcile ../timbre-invoice-review/reconcile.ts --acceptance ../timbre-acceptance/check_pilot.py
 ```
 
-It feeds the same fresh report to the [TypeScript invoice checker](https://github.com/SimplyHarbans/timbre-invoice-review/blob/7bd735095a0e2206f6b1205fb4e04f4b155e836a/reconcile.ts), the [Python acceptance checks](https://github.com/SimplyHarbans/timbre-acceptance/blob/623b252c4656fc5c40570261cd8d344b70b096e9/check_pilot.py) and the [invoice register](billing/README.md). The runner increases the invoice by one øre, requires three independent rejections, then replays the original without duplicating the charge. These files run as local code. Use only trusted copies.
+It feeds the same fresh report to the [TypeScript invoice checker](https://github.com/SimplyHarbans/timbre-invoice-review/blob/7bd735095a0e2206f6b1205fb4e04f4b155e836a/reconcile.ts), the [Python acceptance checks](https://github.com/SimplyHarbans/timbre-acceptance/blob/623b252c4656fc5c40570261cd8d344b70b096e9/check_pilot.py) and the [invoice register](billing/README.md). The runner raises the invoice from NOK 540.00 to NOK 540.01. All three checks must reject the change. Replaying the original must leave one invoice in the register. See the [recorded TypeScript and Python results](https://simplyharbans.github.io/decision-study/?case=invoice). These files run as local code. Use only trusted copies.
 
 ## Decide how to route the inbox
 
